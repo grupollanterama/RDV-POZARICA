@@ -1744,7 +1744,7 @@ tr.chk-det td{background:rgba(255,210,30,.04);border-bottom:2px solid var(--line
       <div class="ctrl"><label>Periodo</label><select class="inp" id="periodSel"></select></div>
       <div class="ctrl"><label>Corte</label><input class="inp" type="date" id="cutoffSel"></div>
       <span class="lock-tag" id="roleTag" style="display:none"></span>
-      <a class="dash-btn" id="dashGeneralBtn" href="https://cesar1perez.github.io/INTERFAZ-VTS-LLAUT/" target="_blank" rel="noopener" title="Abrir Dashboard General Tulancingo" style="display:none">
+      <a class="dash-btn" id="dashGeneralBtn" href="#" style="display:none !important" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         <span>Dashboard General</span>
       </a>
@@ -1814,11 +1814,6 @@ tr.chk-det td{background:rgba(255,210,30,.04);border-bottom:2px solid var(--line
       <h1 class="h1 display">Reporte diario de visitas a detalle por cliente</h1>
       <p class="sub">Venta por línea. Elige la organización para ver a sus vendedores, clientes y el avance real vs objetivo. Datos en vivo; considera los meses que vayas agregando.</p>
     </div>
-    <a class="dash-cta" id="dashCtaBanner" href="https://cesar1perez.github.io/INTERFAZ-VTS-LLAUT/" target="_blank" rel="noopener">
-      <div class="dash-cta-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div>
-      <div class="dash-cta-tx"><div class="dash-cta-t">Dashboard General Tulancingo</div><div class="dash-cta-s">Ver los totales y consolidados de venta · se abre en otra pestaña</div></div>
-      <svg class="dash-cta-go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-    </a>
     <div id="gerZone"></div>
     <div class="div-grid" id="divGrid"></div>
     <div id="campaignZone"></div>
@@ -1951,7 +1946,7 @@ const CONFIG = {
   source:'',
   orgs:[
     { id:'llanterama', label:'Llanterama Poza Rica', legal:'Llanterama Poza Rica S.A. de C.V.', sub:'Llantas y servicio', initial:'PZ', accent:'cyan',
-      vendors:['YURIDIA A.','JORGE VICENCIO','DANIEL LIRA AZUARA','JOSUE JIMAREZ ROCHA','ISRAEL ABISAID CRUZ GOMEZ','CESAR MANUEL LIMA BALTZAR','REDES SOCIALES','VENTA PISO NARANJOS','VENTA PISO CERRO AZUL','VENTA PISO ALAMO','VENTA PISO PAPANTLA'] },
+      vendors:[] },
   ]
 };
 
@@ -2007,7 +2002,7 @@ const LINE_COLORS={TOTAL:'#ffd21e',LUB:'#3aa6ff',MOTO:'#a78bfa',LLANTAS:'#3fd18a
 function lineColor(k){return LINE_COLORS[k]||'#6b82a8';}
 
 /* ===== ACCESO (edita contrase\u00f1as aqu\u00ed; no distinguen may\u00fasculas) ===== */
-const DIRECTIVO_PASS='poza2026';
+const DIRECTIVO_PASS='roma2026';
 const VENDOR_PASS={
   'Enrique R.':'rquique2026','Carlos C.':'carlitos2026','Ruben L.':'rleon2026','Miguel L':'lozadam2026',
   'Celene S.':'celesoto2026','Oscar F.':'floresosc2026','Colosio-Mayoreo':'pcecil2026','Jose L.':'josel2026'
