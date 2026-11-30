@@ -4910,17 +4910,27 @@ function detaPaintLoader(){
 }
 // Mapa de códigos de vendedor por razón social (fallback cuando el cliente no está en la hoja principal)
 const VENDOR_CODE_MAP={
-  llanterama:{ // Cod Vend 1 → nombre
-    '023':'Enrique R.','003':'Carlos C.','006':'Miguel L','012':'Rub\u00e9n L.',
-    '001':'VENTA PISO LLANTERAMA',
-    '004':'MARCO HDEZ',
-    '005':'CUENTAS NACIONALES - LLANTERAMA',
-    '007':'ALFREDO TAPIA',
-    '008':'CUENTAS NACIONALES - LLANTERAMA',
-    '010':'CUENTAS NACIONALES - LLANTERAMA',
-    '014':'CUENTAS NACIONALES - LLANTERAMA',
-    '018':'CUENTAS NACIONALES - LLANTERAMA',
-    '020':'VENTA PISO R\u00cdO DE LAS AVENIDAS'
+  // Razon social interna 'llanterama' = Poza Rica en este HTML (por compat de codigo).
+  // Codigos de CODVEND1 en detallepz: mapeo de vendedores Poza.
+  llanterama:{
+    '001':'VENTA PISO POZA RICA',
+    '002':'JORGE VICENCIO',
+    '005':'VENTA PISO \u00c1LAMO',
+    '006':'GARANTIAS POZA RICA',
+    '007':'YURIDIA A.',
+    '011':'VENTA PISO TUXPAN',
+    '012':'ROMAN RAMSES CASTILLO',
+    '015':'VENTA PISO TUXPAN',
+    '029':'VENTA PISO PETROMEX',
+    '030':'CESAR MANUEL LIMA BALTZAR',
+    '032':'VENTA PISO CERRO AZUL',
+    '033':'VENTA PISO NARANJOS',
+    '034':'VENTA PISO PAPANTLA',
+    '036':'VENTA PISO NARANJOS',
+    '038':'DANIEL LIRA AZUARA',
+    '039':'REDES SOCIALES',
+    '041':'JOSUE JIMAREZ ROCHA',
+    '042':'ISRAEL ABISAID CRUZ GOMEZ'
   },
   autoelectrica:{ // 001 y 003 se resuelven por almacén en resolveVendorByCode
     '022':'Celene S.','023':'Jose L.','021':'Celene S.'
