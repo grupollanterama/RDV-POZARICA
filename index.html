@@ -1144,6 +1144,30 @@ table.allcli-tbl td.actions{text-align:center;min-width:170px}
 .ac-count{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:8px}
 .ac-search{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .ac-search input{flex:1;max-width:320px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-family:'Inter';color:var(--txt);font-size:13px}
+/* VPMK · clientes clave */
+.vpmk-sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.vpmk-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.vpmk-hd h2{font-family:'Archivo';font-weight:800;font-size:18px;color:var(--navy)}
+.vpmk-note{color:var(--muted);font-size:12px;margin-bottom:12px}
+.vpmk-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;padding:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+.vpmk-filters label{display:block;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.vpmk-filters select,.vpmk-filters input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:600}
+.vpmk-extras{margin-bottom:14px;padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+.vpmk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vpmk-chip{background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;user-select:none}
+.vpmk-chip.on{background:var(--navy);color:var(--amber);border-color:var(--navy)}
+.vpmk-count{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.vpmk-tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:650px}
+table.vpmk-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:11.5px;min-width:900px}
+table.vpmk-tbl th,table.vpmk-tbl td{padding:6px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:right;white-space:nowrap}
+table.vpmk-tbl th.l,table.vpmk-tbl td.l{text-align:left}
+table.vpmk-tbl thead th{background:var(--navy);color:var(--amber);font-size:10.5px;font-weight:800;position:sticky;top:0;z-index:4;text-transform:uppercase;letter-spacing:.3px;border-bottom:3px solid var(--amber)}
+table.vpmk-tbl td.num{font-family:'IBM Plex Mono';font-weight:700}
+table.vpmk-tbl tr.vpmk-key td{background:rgba(255,210,30,.08)}
+table.vpmk-tbl tr.vpmk-key td:first-child{border-left:4px solid var(--amber)}
+table.vpmk-tbl tr:hover td{background:rgba(255,210,30,.15)}
+textarea.vpmk-cmt{width:100%;min-width:180px;max-width:280px;min-height:28px;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:4px 7px;font-family:'Inter';font-size:11px;resize:vertical}
+textarea.vpmk-cmt:focus{outline:0;border-color:var(--amber);box-shadow:0 0 0 2px rgba(255,210,30,.15)}
 .llt-tbl-suc{font-size:11px}
 .llt-tbl-suc td, .llt-tbl-suc th{padding:4px 5px}
 .llt-tbl-suc th.llt-mhead, .llt-tbl-suc th.suc-hd{padding:5px 4px;font-size:11px}
@@ -3542,6 +3566,7 @@ const REP_TABS=[
   ['vpv','Desempe\u00f1o por vendedor \u00b7 25 vs 26 por l\u00ednea'],
   ['llt','Reporte general de Llantas'],
   ['vpm','📅 Ventas por mes · por cliente'],
+  ['vpmk','⭐ Ventas por mes · clientes clave 80/20'],
   ['acuJul26','Recuperaci\u00f3n Acumulador Julio \u00b7 concluida'],
   ['act1','Act. 1 \u00b7 Carpeta de ruta'],
   ['act2','Act. 2-3 \u00b7 Reporte de visitas'],
@@ -3573,6 +3598,7 @@ function renderActiveReport(){
   else if(REPORT==='vpv')renderVpV();
   else if(REPORT==='llt')renderLlantas();
   else if(REPORT==='vpm')renderVpM();
+  else if(REPORT==='vpmk')renderVpMKey();
   else if(REPORT==='acuJul26')renderAcuJul26();
   else if(REPORT==='fact')renderFactSemanal();
   else if(REPORT==='cmp')renderComparativo();
@@ -3802,7 +3828,10 @@ function setRoleUI(){
   if(ROLE){out.style.display='';tag.style.display='';if(dash)dash.style.display='';tag.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>${ROLE==='directivo'?'Directivos':'Vendedores'}`;}
   else{out.style.display='none';tag.style.display='none';if(dash)dash.style.display='none';}
 }
-function afterLogin(){setRoleUI();goHome();}
+function afterLogin(){setRoleUI();goHome();
+  // Precarga detallepz en background para que los reportes de ventas abran instantáneo
+  try{if(typeof loadDetalle==='function'&&!DETA_DB)setTimeout(()=>{loadDetalle();},800);}catch(_){}
+}
 function gotoWelcome(){showScreen('welcome');}
 function injectPage(orient){let s=document.getElementById('pageStyle');if(!s){s=document.createElement('style');s.id='pageStyle';document.head.appendChild(s);}s.textContent=`@page{size:Letter ${orient};margin:${orient==='landscape'?'7mm':'11mm'}}`;}
 function printRoute(){injectPage('landscape');document.body.classList.add('print-route');window.print();setTimeout(()=>document.body.classList.remove('print-route'),400);}
@@ -7825,6 +7854,19 @@ function _allcliBuildCache(){
 }
 function renderAllClients(){
   const grid=document.getElementById('cliGrid');
+  // Si detallepz aún no está cargado, dispara la carga y re-renderiza al terminar
+  if(!DETA_DB||!DETA_DB.rows||!DETA_DB.rows.length){
+    try{if(typeof loadDetalle==='function')loadDetalle();}catch(_){}
+    if(!window._ALLCLI_WAIT){
+      window._ALLCLI_WAIT=true;
+      const poll=()=>{
+        if(OBJF!=='todos')return;
+        if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){window._ALLCLI_WAIT=false;ALLCLI_CACHE=null;renderAllClients();return;}
+        setTimeout(poll,800);
+      };
+      setTimeout(poll,500);
+    }
+  }
   if(!ALLCLI_CACHE)ALLCLI_CACHE=_allcliBuildCache();
   const hasDeta=DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length;
   // Años disponibles en DETA
@@ -7944,6 +7986,236 @@ function allcliOpenComentarios(c){
     '<div class="vend-modal-bd-inner">'+(rows||'<div style="text-align:center;padding:30px;color:var(--muted)">Sin comentarios registrados en ningún periodo.</div>')+'</div>'+
   '</div>';
   bd.classList.add('open');
+}
+
+/* ============ VENTAS POR MES · CLIENTES CLAVE 80/20 (vpmk) ============ */
+const VPMK_CLASIFS=['PREMIUM','AGM','ESTANDAR','VALUE','LUBRICANTES','MOTOBATERIAS','FILTROS','LLANTAS','OTROS'];
+let VPMK={refMonth:null,refYear:null,extraMonths:[],vendor:'ALL',clasif:'ALL',search:''};
+function vpmkClassify(clas){
+  const k=keyName(clas||'');
+  if(/PREMIUM/.test(k))return 'PREMIUM';
+  if(/\bAGM\b/.test(k))return 'AGM';
+  if(/ESTANDAR/.test(k))return 'ESTANDAR';
+  if(/VALUE/.test(k))return 'VALUE';
+  if(/LUBRICAN/.test(k))return 'LUBRICANTES';
+  if(/MOTOBAT/.test(k))return 'MOTOBATERIAS';
+  if(/FILTRO/.test(k))return 'FILTROS';
+  if(/CHINA\s*AUTO|(^|\s)1\s*AUT|(^|\s)2\s*CAMTA|(^|\s)3\s*CAMION/.test(k))return 'LLANTAS';
+  return 'OTROS';
+}
+const VPMK_MONTHS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function vpmkKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
+function vpmkData(){
+  const all=detaAll();
+  // Filtros
+  let rows=all;
+  if(VPMK.clasif!=='ALL')rows=rows.filter(x=>vpmkClassify(x.clas)===VPMK.clasif);
+  if(VPMK.vendor!=='ALL')rows=rows.filter(x=>x.vendedor===VPMK.vendor);
+  if(VPMK.search){const q=keyName(VPMK.search);rows=rows.filter(x=>keyName((x.cli||'')+' '+(x.codC||'')).indexOf(q)>=0);}
+  // Agrega por cliente × (año-mes)
+  const byCli=new Map();
+  rows.forEach(x=>{
+    const d=detaParseFecha(x.fecha);if(!d)return;
+    const yk=vpmkKey(d.getFullYear(),d.getMonth());
+    const key=(x.codC||'')+'||'+(x.cli||'');
+    if(!byCli.has(key))byCli.set(key,{codC:x.codC,cli:x.cli||'(sin nombre)',vendor:x.vendedor,byMonth:{}});
+    const g=byCli.get(key);
+    if(!g.byMonth[yk])g.byMonth[yk]={cant:0};
+    g.byMonth[yk].cant+=x.cant||0;
+  });
+  // Ref + extras ordenados por fecha ASC
+  const refKey=vpmkKey(VPMK.refYear,VPMK.refMonth);
+  const extras=[...VPMK.extraMonths].sort().filter(k=>k!==refKey);
+  // Suma del mes ref (para 80/20)
+  const arr=[...byCli.values()];
+  arr.forEach(g=>{
+    g.refCant=(g.byMonth[refKey]||{}).cant||0;
+    g.extras=extras.map(k=>({k,cant:(g.byMonth[k]||{}).cant||0}));
+    // Cada extra: resta vs el "anterior en la lista" (o vs ref si es el primero)
+    g.extrasWithDiff=[];
+    let prev=g.refCant;
+    extras.forEach((k,i)=>{
+      const c=(g.byMonth[k]||{}).cant||0;
+      g.extrasWithDiff.push({k,cant:c,dif:prev-c});
+      prev=c;
+    });
+  });
+  arr.sort((a,b)=>(b.refCant||0)-(a.refCant||0));
+  const totalRef=arr.reduce((s,g)=>s+(g.refCant||0),0);
+  let acum=0;
+  arr.forEach(g=>{acum+=g.refCant||0;g.key=totalRef>0&&(acum-((g.refCant||0)/2))<=totalRef*0.8;});
+  return {arr,refKey,extras,totalRef};
+}
+function renderVpMKey(){
+  const body=document.getElementById('repBody');
+  if(!DETA_DB||!DETA_DB.rows||!DETA_DB.rows.length){
+    body.innerHTML='<div class="deta-loading"><div class="deta-load-title">Cargando ventas por mes ★ clientes clave…</div><div class="deta-load-sub">Se necesita el detalle de Llanterama Poza Rica.</div><div id="detaLoader"></div></div>';
+    try{detaPaintLoader();}catch(_){}
+    try{loadDetalle();}catch(_){}
+    const started=Date.now();
+    const poll=()=>{
+      if(REPORT!=='vpmk')return;
+      if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){renderVpMKey();return;}
+      if(Date.now()-started>120000){body.innerHTML='<div class="empty-state" style="padding:30px;text-align:center"><h3>La carga tarda demasiado</h3><button class="btn" style="margin-top:16px" onclick="DETA_PROMISE=null;renderVpMKey()">Reintentar</button></div>';return;}
+      try{detaPaintLoader();}catch(_){}
+      setTimeout(poll,800);
+    };
+    setTimeout(poll,500);
+    return;
+  }
+  // Inicializar ref month si no está
+  if(VPMK.refMonth==null){
+    const now=new Date();
+    VPMK.refMonth=now.getMonth();
+    VPMK.refYear=now.getFullYear();
+  }
+  // Años con datos
+  const yearsSet=new Set();
+  if(DETA_DB&&DETA_DB.rows){
+    const H=DETA_DB.H;
+    DETA_DB.rows.forEach(r=>{const d=detaParseFecha(getCell(r,'Fecha',H));if(d)yearsSet.add(d.getFullYear());});
+  }
+  const years=[...yearsSet].sort();
+  const data=vpmkData();
+  const {arr,refKey,extras,totalRef}=data;
+  const vendors=[...new Set(detaAll().map(x=>x.vendedor))].sort();
+  const vendorOpts='<option value="ALL">Todos los vendedores</option>'+vendors.map(v=>'<option value="'+esc(v)+'"'+(VPMK.vendor===v?' selected':'')+'>'+esc(v)+'</option>').join('');
+  const clasifOpts='<option value="ALL">Todas las clasificaciones</option>'+VPMK_CLASIFS.map(c=>'<option value="'+c+'"'+(VPMK.clasif===c?' selected':'')+'>'+c+'</option>').join('');
+  const monthOpts=VPMK_MONTHS.map((m,i)=>'<option value="'+i+'"'+(VPMK.refMonth===i?' selected':'')+'>'+m+'</option>').join('');
+  const yearOpts=years.map(y=>'<option value="'+y+'"'+(VPMK.refYear===y?' selected':'')+'>'+y+'</option>').join('');
+  // Extras selector: lista de todos los meses (año-mes) disponibles, checkboxes
+  const availKeys=[];
+  years.forEach(y=>{for(let m=0;m<12;m++){const k=vpmkKey(y,m);if(k!==refKey)availKeys.push({k,label:VPMK_MONTHS[m]+' '+y,y,m});}});
+  availKeys.sort((a,b)=>a.k.localeCompare(b.k));
+  const extraChips=availKeys.map(a=>{
+    const on=VPMK.extraMonths.includes(a.k);
+    return '<label class="vpmk-chip '+(on?'on':'')+'"><input type="checkbox" data-vpmkx="'+a.k+'" '+(on?'checked':'')+' style="display:none"><span>'+a.label+'</span></label>';
+  }).join('');
+
+  const keyCount=arr.filter(g=>g.key).length;
+  // Header columnas
+  let colHd='<th class="l">Cliente</th><th class="l">Cód</th><th class="l">Vendedor</th>'+
+    '<th style="background:linear-gradient(135deg,#ffd21e,#ffdf6b);color:var(--navy);min-width:85px">REF '+VPMK_MONTHS[VPMK.refMonth]+' '+VPMK.refYear+' (uds)</th>';
+  const extraKeysSorted=[...VPMK.extraMonths].sort().filter(k=>k!==refKey);
+  extraKeysSorted.forEach(k=>{
+    const [y,m]=k.split('-');colHd+='<th style="min-width:70px">'+VPMK_MONTHS[+m-1]+' '+y+'</th><th style="min-width:65px;color:#ef4444">Δ baja</th>';
+  });
+  colHd+='<th class="l" style="min-width:200px">Comentario</th>';
+  // Filas
+  let bodyRows='';
+  arr.forEach((g,i)=>{
+    const keyCls=g.key?' vpmk-key':'';
+    const star=g.key?'<span style="color:var(--amber);margin-right:4px">★</span>':'';
+    // Buscar comentario existente en la hoja principal del cliente para el mes de referencia
+    const cmt=_vpmkFindComment(g.codC,VPMK.refYear,VPMK.refMonth);
+    let xtra='';
+    g.extrasWithDiff.forEach(e=>{
+      const dcCls=e.dif>0?'style="color:#ef4444;font-weight:800"':(e.dif<0?'style="color:#10b981;font-weight:800"':'');
+      xtra+='<td class="num">'+(e.cant||'—')+'</td><td class="num" '+dcCls+'>'+(e.dif>0?'+':'')+(e.dif||0)+'</td>';
+    });
+    bodyRows+='<tr class="'+keyCls+'" data-vpmkrow="'+esc(g.codC||'')+'">'+
+      '<td class="l">'+star+'<b>'+esc(g.cli)+'</b></td>'+
+      '<td class="l" style="font-family:IBM Plex Mono">'+esc(g.codC||'')+'</td>'+
+      '<td class="l" style="font-size:11px;color:var(--muted)">'+esc(g.vendor)+'</td>'+
+      '<td class="num" style="background:rgba(255,210,30,.15);font-weight:900">'+(g.refCant||'—')+'</td>'+
+      xtra+
+      '<td class="l"><textarea class="vpmk-cmt" data-cod="'+esc(g.codC||'')+'" placeholder="Agrega comentario…" rows="1">'+esc(cmt)+'</textarea></td>'+
+    '</tr>';
+  });
+  if(!arr.length)bodyRows='<tr><td colspan="99" style="text-align:center;padding:30px;color:var(--muted)">Sin datos con esos filtros</td></tr>';
+
+  body.innerHTML=
+    '<section class="vpmk-sec">'+
+      '<div class="vpmk-hd"><h2>⭐ Ventas por mes · clientes clave 80/20</h2><div style="display:flex;gap:8px"><button class="btn ghost" onclick="vpmkExportExcel()">📊 Excel</button><button class="btn" onclick="vpmkExportPDF()">📄 PDF seguimiento</button></div></div>'+
+      '<div class="vpmk-note">Unidades vendidas por cliente en el mes de referencia. Marca los meses extra para comparar — la <b>Δ baja</b> es la resta entre cada mes extra y el mes anterior en la lista. Los <b>★ clientes clave</b> concentran ~80% de la venta del mes de referencia.</div>'+
+      '<div class="vpmk-filters">'+
+        '<div><label>Mes ref.</label><select id="vpmkRefM">'+monthOpts+'</select></div>'+
+        '<div><label>Año ref.</label><select id="vpmkRefY">'+yearOpts+'</select></div>'+
+        '<div><label>Vendedor</label><select id="vpmkVend">'+vendorOpts+'</select></div>'+
+        '<div><label>Clasificación</label><select id="vpmkClas">'+clasifOpts+'</select></div>'+
+        '<div><label>Buscar</label><input id="vpmkSearch" type="text" value="'+esc(VPMK.search)+'" placeholder="Cliente o código…"></div>'+
+      '</div>'+
+      '<div class="vpmk-extras"><div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Meses extra a comparar (clic para agregar):</div><div class="vpmk-chips">'+extraChips+'</div></div>'+
+      '<div class="vpmk-count"><b>'+arr.length+'</b> clientes · <b>'+keyCount+'</b> clave · TOTAL ref '+VPMK_MONTHS[VPMK.refMonth]+' '+VPMK.refYear+': <b>'+totalRef+' uds</b></div>'+
+      '<div class="vpmk-tbl-wrap"><table class="vpmk-tbl"><thead><tr>'+colHd+'</tr></thead><tbody>'+bodyRows+'</tbody></table></div>'+
+    '</section>';
+  // Bindings
+  const b=(id,prop,isInt)=>{const el=document.getElementById(id);if(el)el.addEventListener('change',e=>{VPMK[prop]=isInt?+e.target.value:e.target.value;renderVpMKey();});};
+  b('vpmkRefM','refMonth',true);b('vpmkRefY','refYear',true);
+  b('vpmkVend','vendor');b('vpmkClas','clasif');
+  const sInp=document.getElementById('vpmkSearch');
+  if(sInp){let t;sInp.addEventListener('input',e=>{clearTimeout(t);const v=e.target.value;t=setTimeout(()=>{VPMK.search=v;renderVpMKey();},350);});}
+  document.querySelectorAll('[data-vpmkx]').forEach(el=>{
+    el.addEventListener('change',e=>{
+      const k=el.dataset.vpmkx;
+      if(el.checked){if(!VPMK.extraMonths.includes(k))VPMK.extraMonths.push(k);}
+      else VPMK.extraMonths=VPMK.extraMonths.filter(x=>x!==k);
+      renderVpMKey();
+    });
+  });
+  // Comentarios: guardar en la hoja principal (COMENTARIO VPM del cliente, en el mes ref)
+  document.querySelectorAll('.vpmk-cmt').forEach(ta=>{
+    let timer;
+    ta.addEventListener('input',e=>{
+      clearTimeout(timer);
+      timer=setTimeout(()=>{_vpmkSaveComment(ta.dataset.cod,VPMK.refYear,VPMK.refMonth,ta.value);},800);
+    });
+  });
+}
+// Localizar comentario existente — reutiliza "CIERRE DE MES" o "GERENTE DE VENTAS" según exista
+function _vpmkFindComment(codC,year,month){
+  if(!DB||!DB.rows)return '';
+  const H=DB.H;
+  const monthName=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'][month];
+  for(const r of DB.rows){
+    const c=String(getCell(r,'COD CLIENTE',H)||'').trim();if(c!==String(codC||'').trim())continue;
+    const m=String(getCell(r,'MES',H)||'').toUpperCase().trim();
+    const y=String(getCell(r,'AÑO',H)||getCell(r,'ANO',H)||'').trim();
+    if(m===monthName&&y===String(year)){
+      const v=String(getCell(r,'CIERRE DE MES',H)||'').trim();
+      if(v)return v;
+    }
+  }
+  return '';
+}
+function _vpmkSaveComment(codC,year,month,text){
+  if(!codC||!SAVE_URL||SAVE_URL.indexOf('http')!==0)return;
+  const monthName=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'][month];
+  // Reutiliza el endpoint guardarComentario (clave 'cierre')
+  const body={action:'guardarcomentario',codCliente:codC,mes:monthName,anio:String(year),updates:{cierre:text}};
+  fetch(SAVE_URL,{method:'POST',body:JSON.stringify(body),redirect:'follow'}).catch(()=>{});
+}
+function vpmkExportExcel(){
+  const data=vpmkData();const {arr,extras,refKey}=data;
+  const [refY,refM]=refKey.split('-');
+  let head='<tr><th>Cliente</th><th>Codigo</th><th>Vendedor</th><th>REF '+VPMK_MONTHS[+refM-1]+' '+refY+'</th>';
+  extras.forEach(k=>{const [y,m]=k.split('-');head+='<th>'+VPMK_MONTHS[+m-1]+' '+y+'</th><th>Dif</th>';});
+  head+='<th>Comentario</th><th>80/20</th></tr>';
+  const body=arr.map(g=>{
+    const cmt=_vpmkFindComment(g.codC,VPMK.refYear,VPMK.refMonth);
+    let xtra='';g.extrasWithDiff.forEach(e=>{xtra+='<td>'+(e.cant||0)+'</td><td>'+(e.dif||0)+'</td>';});
+    return '<tr><td>'+esc(g.cli)+'</td><td>'+esc(g.codC||'')+'</td><td>'+esc(g.vendor)+'</td><td>'+(g.refCant||0)+'</td>'+xtra+'<td>'+esc(cmt)+'</td><td>'+(g.key?'CLAVE':'')+'</td></tr>';
+  }).join('');
+  const html='<html><head><meta charset="utf-8"></head><body><table border="1">'+head+body+'</table></body></html>';
+  const blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='clientes_clave_'+VPMK_MONTHS[VPMK.refMonth]+'_'+VPMK.refYear+'.xls';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},200);
+}
+function vpmkExportPDF(){
+  const data=vpmkData();const {arr,extras}=data;
+  const w=window.open('','_blank');
+  const monthLbl=VPMK_MONTHS[VPMK.refMonth]+' '+VPMK.refYear;
+  let rows=arr.map(g=>{
+    const cmt=_vpmkFindComment(g.codC,VPMK.refYear,VPMK.refMonth);
+    let xtra='';g.extrasWithDiff.forEach(e=>{const [y,m]=e.k.split('-');xtra+='<td>'+VPMK_MONTHS[+m-1]+' '+y+': '+e.cant+' (Δ '+(e.dif>0?'-':'+')+Math.abs(e.dif)+')</td>';});
+    return '<tr'+(g.key?' style="background:#fff8dc"':'')+'><td>'+(g.key?'⭐ ':'')+esc(g.cli)+' <small style="color:#888">'+esc(g.codC||'')+'</small></td><td>'+esc(g.vendor)+'</td><td><b>'+(g.refCant||0)+'</b></td>'+xtra+'<td style="font-size:10px">'+esc(cmt)+'</td></tr>';
+  }).join('');
+  let colHd='<tr><th>Cliente</th><th>Vendedor</th><th>'+monthLbl+'</th>';
+  extras.forEach(k=>{const [y,m]=k.split('-');colHd+='<th>'+VPMK_MONTHS[+m-1]+' '+y+'</th>';});
+  colHd+='<th>Comentario</th></tr>';
+  w.document.write('<html><head><title>Seguimiento clientes clave '+monthLbl+'</title><style>body{font-family:Arial;padding:20px;font-size:11px}h1{color:#0b1a3a;font-size:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:4px 7px;text-align:left}th{background:#0b1a3a;color:#ffd21e}</style></head><body><h1>⭐ Seguimiento de clientes clave · '+monthLbl+'</h1><p>Vendedor: '+esc(VPMK.vendor)+' · Clasificación: '+esc(VPMK.clasif)+'</p><table>'+colHd+rows+'</table><div style="margin-top:20px;font-size:10px;color:#666">Generado '+new Date().toLocaleString('es-MX')+' · Grupo Llanterama</div></body></html>');
+  w.document.close();setTimeout(()=>w.print(),400);
 }
 
 init();
