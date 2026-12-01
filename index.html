@@ -2164,7 +2164,7 @@ async function loadAll(){
   DB={H,rows};
   DATA_TS=new Date();
   // Invalidar caches derivados
-  try{CLI_CURRENT_VENDOR=null;DETA_CLI2VEND=null;DETA_NAME2VEND=null;}catch(_){}
+  try{CLI_CURRENT_VENDOR=null;DETA_CLI2VEND=null;DETA_NAME2VEND=null;ALLCLI_CACHE=null;}catch(_){}
 }
 function fmtTS(d){if(!d)return '';const MM=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];let h=d.getHours(),m=d.getMinutes();const ap=h<12?'a.m.':'p.m.';let h12=h%12;if(h12===0)h12=12;return `${d.getDate()} ${MM[d.getMonth()]} ${d.getFullYear()}, ${h12}:${String(m).padStart(2,'0')} ${ap}`;}
 function paintPace(){
@@ -2989,7 +2989,7 @@ function vendPushChange(code,fields,statusEl,cellEl){
         if(row){
           Object.keys(fieldsFull).forEach(h=>{const idx=H.idx(h);if(idx>=0)row[idx]=fieldsFull[h];});
           // Invalidar caches derivados por si cambió el vendedor del cliente
-          try{CLI_CURRENT_VENDOR=null;DETA_CLI2VEND=null;DETA_NAME2VEND=null;}catch(_){}
+          try{CLI_CURRENT_VENDOR=null;DETA_CLI2VEND=null;DETA_NAME2VEND=null;ALLCLI_CACHE=null;}catch(_){}
         }
         if(statusEl){statusEl.className='vend-save-status ok';statusEl.innerHTML='<span class="vend-save-dot"></span>Guardado';setTimeout(()=>{statusEl.className='vend-save-status idle';statusEl.innerHTML='<span class="vend-save-dot"></span>Listo';},2500);}
         if(cellEl){cellEl.classList.remove('dirty','err');cellEl.classList.add('saved');setTimeout(()=>cellEl.classList.remove('saved'),1500);}
@@ -7803,57 +7803,82 @@ function vpmExportExcel(){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},200);
 }
 /* ============ TODOS LOS CLIENTES (vista Excel-like 80/20) ============ */
-let ALLCLI_SEARCH='';
+let ALLCLI_YEAR='ALL';
+// Cache de agregados por codCliente desde DETA_DB (importes mensuales por año)
+let ALLCLI_CACHE=null;
+function _allcliBuildCache(){
+  const cache={};
+  if(!DETA_DB||!DETA_DB.rows)return cache;
+  const H=DETA_DB.H;
+  DETA_DB.rows.forEach(r=>{
+    const cc=String(getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
+    if(!cc)return;
+    const fec=detaParseFecha(getCell(r,'Fecha',H)); if(!fec)return;
+    const y=fec.getFullYear(), m=fec.getMonth();
+    const imp=detaNum(getCell(r,'Importe',H));
+    if(!cache[cc])cache[cc]={years:{}};
+    if(!cache[cc].years[y])cache[cc].years[y]={m:new Array(12).fill(0),t:0};
+    cache[cc].years[y].m[m]+=imp;
+    cache[cc].years[y].t+=imp;
+  });
+  return cache;
+}
 function renderAllClients(){
   const grid=document.getElementById('cliGrid');
-  // Buscar REAL de "TOTAL" para cada cliente (sin importar periodo seleccionado): usamos la suma de REAL TOTAL en todos los meses
-  const H=DB.H;
+  if(!ALLCLI_CACHE)ALLCLI_CACHE=_allcliBuildCache();
+  const hasDeta=DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length;
+  // Años disponibles en DETA
+  const years=[...new Set(Object.values(ALLCLI_CACHE).flatMap(c=>Object.keys(c.years).map(Number)))].sort((a,b)=>b-a);
+  const curYear=ALLCLI_YEAR==='ALL'?(years[0]||new Date().getFullYear()):+ALLCLI_YEAR;
   const list=CLI.map(c=>{
-    let realTotal=0, realCurr=0;
-    c.rec.group.forEach(r=>{const v=parseNum(getCell(r,'REAL TOTAL',H));if(v!=null)realTotal+=v;});
-    const curRec=c.rec.text?c.rec.text('REAL TOTAL'):'';
-    realCurr=parseNum(curRec)||0;
-    return {...c, realTotal, realCurr};
+    const cc=String(c.code||'').trim();
+    const yearData=ALLCLI_CACHE[cc]&&ALLCLI_CACHE[cc].years[curYear]?ALLCLI_CACHE[cc].years[curYear]:null;
+    const impTotal=yearData?yearData.t:0;
+    const nMeses=yearData?yearData.m.filter(v=>v>0).length:0;
+    const promMes=nMeses>0?impTotal/nMeses:0;
+    return {...c, impTotal, promMes, nMeses};
   });
-  // Orden 80/20: por realTotal DESC
-  list.sort((a,b)=>(b.realTotal||0)-(a.realTotal||0));
-  const sumTot=list.reduce((s,c)=>s+(c.realTotal||0),0);
-  // Marcar los que juntos acumulan 80%
+  // Orden: por importe total del año DESC (top vendedor en el año seleccionado)
+  list.sort((a,b)=>(b.impTotal||0)-(a.impTotal||0));
+  const sumTot=list.reduce((s,c)=>s+(c.impTotal||0),0);
   let acum=0;
-  list.forEach(c=>{acum+=c.realTotal||0;c._key=sumTot>0 && acum<=sumTot*0.8+ (c.realTotal||0)*0.0001;});
-  // Filtro búsqueda
-  const q=keyName(ALLCLI_SEARCH||document.getElementById('cliSearch')?.value||'');
+  list.forEach(c=>{acum+=c.impTotal||0;c._key=sumTot>0&&(acum-((c.impTotal||0)/2))<=sumTot*0.8;});
+  // Search
+  const q=keyName(document.getElementById('cliSearch')?.value||'');
   const shown=q?list.filter(c=>c.search.includes(q)):list;
   const keyCount=shown.filter(c=>c._key).length;
+  document.getElementById('cliCount').textContent=shown.length+' cliente'+(shown.length!==1?'s':'')+' · ordenados por volumen (80/20) del año '+curYear;
 
-  document.getElementById('cliCount').textContent=shown.length+' cliente'+(shown.length!==1?'s':'')+' · todos ordenados por volumen (80/20)';
-
+  const yearOpts=years.map(y=>'<option value="'+y+'"'+(y===curYear?' selected':'')+'>'+y+'</option>').join('');
+  const money=n=>!n?'—':'$'+Math.round(n).toLocaleString('es-MX');
   const rows=shown.map((c,i)=>{
     const star=c._key?'<span class="ac-star" title="Cliente clave (80/20)">★</span>':'<span class="ac-nokey ac-star">★</span>';
-    return '<tr class="'+(c._key?'ac-key':'')+'" data-code="'+esc(c.code||'')+'" data-uid="'+c.uid+'">'+
+    return '<tr class="'+(c._key?'ac-key':'')+'" data-uid="'+c.uid+'">'+
       '<td class="rank">'+star+(i+1)+'</td>'+
       '<td class="code">'+esc(disp(c.code))+'</td>'+
       '<td><b>'+esc(c.cliente||c.negocio||'—')+'</b></td>'+
       '<td style="color:var(--muted);font-size:11.5px">'+esc(c.zona||'—')+'</td>'+
+      '<td class="num" style="text-align:right;font-family:IBM Plex Mono;font-weight:700">'+money(c.impTotal)+'</td>'+
+      '<td class="num" style="text-align:right;font-family:IBM Plex Mono;font-weight:700;color:var(--muted)">'+money(c.promMes)+'</td>'+
       '<td class="actions">'+
-        '<button class="ac-btn" data-ac="hist" data-uid="'+c.uid+'" title="Ver historial de compra anual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></button>'+
-        '<button class="ac-btn" data-ac="cmts" data-uid="'+c.uid+'" title="Ver todos los comentarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>'+
-        '<button class="ac-btn" data-ac="info" data-uid="'+c.uid+'" title="Ver ficha completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button>'+
+        '<button class="ac-btn" data-ac="hist" data-uid="'+c.uid+'" title="Historial anual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></button>'+
+        '<button class="ac-btn" data-ac="cmts" data-uid="'+c.uid+'" title="Comentarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>'+
+        '<button class="ac-btn" data-ac="info" data-uid="'+c.uid+'" title="Ficha completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></button>'+
       '</td>'+
     '</tr>';
   }).join('');
-
+  const detaWarn=hasDeta?'':'<div style="background:rgba(239,68,68,.08);border-left:4px solid var(--low);padding:10px 14px;border-radius:8px;margin-bottom:12px;color:var(--low);font-size:12px;font-weight:600">⚠️ El detalle de ventas (detallepz) no está cargado. Abre primero el reporte de <b>Llantas</b> o <b>Ventas por mes</b> para precargar y ver los importes de esta tabla.</div>';
   grid.innerHTML=
-    '<div class="allcli-wrap">'+
-      '<div class="allcli-hd"><div><h3>📊 Todos los clientes del vendedor</h3><p>Ordenados por volumen de venta (REAL TOTAL del año). Los clientes clave (★) concentran ~80% de la venta.</p></div><div style="font-size:11px;color:var(--muted);font-weight:700">'+keyCount+' clave de '+shown.length+'</div></div>'+
-      '<div class="allcli-legend"><span><span class="dot" style="background:var(--amber)"></span><b>Clave 80/20</b> (top por volumen)</span><span><span class="dot" style="background:var(--bg2);border:1px solid var(--line2)"></span>Normal</span></div>'+
+    '<div class="allcli-wrap">'+detaWarn+
+      '<div class="allcli-hd"><div><h3>📊 Todos los clientes del vendedor</h3><p>Top por volumen de ventas del año. Los ★ son los clientes clave (concentran ~80% de la venta).</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase">Año</label><select id="allcliYear" style="background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-weight:700">'+yearOpts+'</select><div style="font-size:11px;color:var(--muted);font-weight:700">'+keyCount+' clave de '+shown.length+'</div></div></div>'+
       '<div class="allcli-tbl-wrap"><table class="allcli-tbl"><thead><tr>'+
-        '<th>#</th><th>Código</th><th>Cliente / Negocio</th><th>Zona</th><th style="text-align:center">Acciones</th>'+
-      '</tr></thead><tbody>'+(rows||'<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--muted)">Sin clientes</td></tr>')+'</tbody></table></div>'+
+        '<th>#</th><th>Código</th><th>Cliente / Negocio</th><th>Zona</th><th style="text-align:right">Importe '+curYear+'</th><th style="text-align:right">Prom/mes</th><th style="text-align:center">Acciones</th>'+
+      '</tr></thead><tbody>'+(rows||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">Sin clientes</td></tr>')+'</tbody></table></div>'+
     '</div>';
+  const ys=document.getElementById('allcliYear'); if(ys)ys.addEventListener('change',e=>{ALLCLI_YEAR=e.target.value;renderAllClients();});
 }
 
-// Delegate clicks en los botones de la tabla Todos los clientes
+// Delegado de botones
 document.addEventListener('click',function(e){
   const b=e.target.closest('.ac-btn[data-ac]'); if(!b)return;
   const uid=+b.dataset.uid, ac=b.dataset.ac;
@@ -7864,47 +7889,33 @@ document.addEventListener('click',function(e){
 });
 
 function allcliOpenHistorial(c){
-  // Reutiliza el modal vendedor que ya existe para pintar contenido
   const bd=document.getElementById('vendModalBd'); if(!bd)return;
+  if(!ALLCLI_CACHE)ALLCLI_CACHE=_allcliBuildCache();
   const code=String(c.code||'').trim();
   const cli=c.cliente||c.negocio||'';
-  // Leer importes y cantidades de DETA_DB para este cod cliente
   const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-  let hasDeta=false, byYear={};
-  if(DETA_DB&&DETA_DB.rows){
-    const H=DETA_DB.H;
-    DETA_DB.rows.forEach(r=>{
-      const cc=String(getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
-      if(cc!==code)return;
-      const fec=detaParseFecha(getCell(r,'Fecha',H)); if(!fec)return;
-      const y=fec.getFullYear(), m=fec.getMonth();
-      const imp=detaNum(getCell(r,'Importe',H)), cant=detaNum(getCell(r,'Cantidad',H));
-      if(!byYear[y])byYear[y]={imp:new Array(12).fill(0),cnt:new Array(12).fill(0),t_imp:0,t_cnt:0};
-      byYear[y].imp[m]+=imp; byYear[y].cnt[m]+=cant;
-      byYear[y].t_imp+=imp; byYear[y].t_cnt+=cant;
-      hasDeta=true;
-    });
-  }
-  const years=Object.keys(byYear).map(Number).sort();
+  const data=ALLCLI_CACHE[code];
   let body='';
-  if(!hasDeta){ body='<div style="text-align:center;padding:30px;color:var(--muted)">No hay detalle de compra cargado para este cliente. Abre primero el reporte de <b>Llantas</b> o <b>Ventas por mes</b> para precargar el detalle.</div>'; }
-  else {
-    let tbl='<table class="vpm-tbl" style="min-width:100%"><thead><tr><th class="l">Año</th>';
-    months.forEach(m=>tbl+='<th>'+m+'</th>');
-    tbl+='<th>TOTAL</th></tr></thead><tbody>';
+  if(!data||!Object.keys(data.years).length){
+    body='<div style="text-align:center;padding:30px;color:var(--muted)">No hay movimiento en detallepz para este código.<br><br>Si el detalle aún no se ha cargado, abre primero el reporte de <b>Llantas</b> o <b>Ventas por mes</b>.</div>';
+  }else{
+    const years=Object.keys(data.years).map(Number).sort();
+    let tbl='<div style="overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:10px"><table class="vpm-tbl" style="min-width:100%;font-size:11.5px"><thead><tr><th class="l">Año</th>';
+    months.forEach(m=>tbl+='<th style="text-align:right">'+m+'</th>');
+    tbl+='<th style="text-align:right;background:#fff8dc;color:#8a6a00">TOTAL</th></tr></thead><tbody>';
     years.forEach(y=>{
       tbl+='<tr><td class="l"><b>'+y+'</b></td>';
-      byYear[y].imp.forEach((v,i)=>{tbl+='<td class="num" style="text-align:right">'+(v?'$'+Math.round(v).toLocaleString('es-MX'):'—')+'</td>';});
-      tbl+='<td class="num total-anio" style="text-align:right">$'+Math.round(byYear[y].t_imp).toLocaleString('es-MX')+'</td></tr>';
+      data.years[y].m.forEach(v=>{tbl+='<td style="text-align:right;font-family:IBM Plex Mono;font-weight:700">'+(v?'$'+Math.round(v).toLocaleString('es-MX'):'—')+'</td>';});
+      tbl+='<td style="text-align:right;font-family:IBM Plex Mono;font-weight:900;background:#fff8dc;color:#8a6a00">$'+Math.round(data.years[y].t).toLocaleString('es-MX')+'</td></tr>';
     });
-    tbl+='</tbody></table>';
-    body='<div style="overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:10px">'+tbl+'</div>';
+    tbl+='</tbody></table></div>';
+    body=tbl;
   }
-  bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:1000px">'+
+  bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:1100px">'+
     '<div class="vend-modal-hd"><div><h3>Historial anual · '+esc(cli)+'</h3><div class="code">Código '+esc(code)+'</div></div><button class="vend-modal-x" onclick="vendCloseModal()">✕</button></div>'+
     '<div class="vend-modal-bd-inner">'+body+'</div>'+
   '</div>';
-  document.getElementById('vendModalBg').classList.add('open');
+  bd.classList.add('open');
 }
 
 function allcliOpenComentarios(c){
@@ -7912,20 +7923,27 @@ function allcliOpenComentarios(c){
   const H=DB.H;
   const cli=c.cliente||c.negocio||'';
   const code=String(c.code||'').trim();
-  const fields=[['PRIMERA SEMANA','1ª semana'],['SEGUNDA SEMANA','2ª semana'],['TERCERA SEMANA','3ª semana'],['CIERRE DE MES','Cierre'],['GERENTE DE VENTAS','Gerente']];
+  // Incluye GERENTE DE VENTAS (supervisor)
+  const fields=[
+    ['PRIMERA SEMANA','1ª semana','#3b82f6'],
+    ['SEGUNDA SEMANA','2ª semana','#06b6d4'],
+    ['TERCERA SEMANA','3ª semana','#8b5cf6'],
+    ['CIERRE DE MES','Cierre de mes','#10b981'],
+    ['GERENTE DE VENTAS','Supervisor de ventas','#f59e0b']
+  ];
   const rows=c.rec.group.map(r=>{
     const mes=String(getCell(r,'MES',H)||'').trim();
     const ano=String(getCell(r,'AÑO',H)||getCell(r,'ANIO',H)||getCell(r,'ANO',H)||'').trim();
     const periodo=(mes||'—')+' '+(ano||'');
-    const comments=fields.map(([col,lbl])=>{const v=String(getCell(r,col,H)||'').trim(); return v?'<div style="margin-top:6px"><span style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">'+lbl+':</span><div style="margin-top:2px">'+esc(v)+'</div></div>':'';}).filter(Boolean).join('');
+    const comments=fields.map(([col,lbl,color])=>{const v=String(getCell(r,col,H)||'').trim(); return v?'<div style="margin-top:8px;padding-left:10px;border-left:3px solid '+color+'"><span style="font-size:10px;font-weight:800;color:'+color+';text-transform:uppercase;letter-spacing:.5px">'+lbl+'</span><div style="margin-top:3px;color:var(--txt);font-size:12.5px;white-space:pre-wrap">'+esc(v)+'</div></div>':'';}).filter(Boolean).join('');
     if(!comments)return '';
-    return '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--bg2)"><div style="font-weight:800;font-size:13px;color:var(--navy2);margin-bottom:6px">📅 '+esc(periodo)+'</div>'+comments+'</div>';
+    return '<div style="padding:14px 16px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--bg2)"><div style="font-weight:800;font-size:13px;color:var(--navy2);margin-bottom:4px">📅 '+esc(periodo)+'</div>'+comments+'</div>';
   }).filter(Boolean).join('');
-  bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:720px">'+
+  bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:760px">'+
     '<div class="vend-modal-hd"><div><h3>Comentarios · '+esc(cli)+'</h3><div class="code">Código '+esc(code)+'</div></div><button class="vend-modal-x" onclick="vendCloseModal()">✕</button></div>'+
     '<div class="vend-modal-bd-inner">'+(rows||'<div style="text-align:center;padding:30px;color:var(--muted)">Sin comentarios registrados en ningún periodo.</div>')+'</div>'+
   '</div>';
-  document.getElementById('vendModalBg').classList.add('open');
+  bd.classList.add('open');
 }
 
 init();
