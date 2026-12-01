@@ -7913,7 +7913,10 @@ function renderAllClients(){
       '</td>'+
     '</tr>';
   }).join('');
-  const detaWarn=hasDeta?'':'<div style="background:rgba(239,68,68,.08);border-left:4px solid var(--low);padding:10px 14px;border-radius:8px;margin-bottom:12px;color:var(--low);font-size:12px;font-weight:600">⚠️ El detalle de ventas (detallepz) no está cargado. Abre primero el reporte de <b>Llantas</b> o <b>Ventas por mes</b> para precargar y ver los importes de esta tabla.</div>';
+  const detaProg=(window.DETA_PROG&&DETA_PROG.ll)?DETA_PROG.ll:{loaded:0,total:0};
+  const detaPct=detaProg.total>0?Math.round(detaProg.loaded/detaProg.total*100):0;
+  const detaStat=detaProg.total>0?('Descargando: '+(detaProg.loaded||0).toLocaleString('es-MX')+' / '+(detaProg.total||0).toLocaleString('es-MX')+' ('+detaPct+'%)'):'Haz clic abajo para empezar la descarga.';
+  const detaWarn=hasDeta?'':'<div style="background:rgba(56,189,248,.08);border-left:4px solid var(--cyan);padding:14px 16px;border-radius:10px;margin-bottom:12px"><div style="font-weight:800;color:var(--navy);font-size:13px;margin-bottom:6px">📂 Detalle de ventas no cargado</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">Los importes de esta tabla vienen de la hoja <b>detallepz</b> (~85k filas). '+detaStat+'</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="allcliLoadData()">🔄 Cargar detalle ahora</button>'+(detaProg.loaded>0?'<span style="font-size:11px;color:var(--muted)">Se actualiza sola al terminar</span>':'')+'</div></div>';
   grid.innerHTML=
     '<div class="allcli-wrap">'+detaWarn+
       '<div class="allcli-hd"><div><h3>📊 Todos los clientes del vendedor</h3><p>Top por volumen de ventas del año. Los ★ son los clientes clave (concentran ~80% de la venta).</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase">Año</label><select id="allcliYear" style="background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-weight:700">'+yearOpts+'</select><div style="font-size:11px;color:var(--muted);font-weight:700">'+keyCount+' clave de '+shown.length+'</div></div></div>'+
@@ -7924,6 +7927,19 @@ function renderAllClients(){
   const ys=document.getElementById('allcliYear'); if(ys)ys.addEventListener('change',e=>{ALLCLI_YEAR=e.target.value;renderAllClients();});
 }
 
+// Botón manual de carga para "Todos los clientes"
+window.allcliLoadData=function(){
+  try{loadDetalle();}catch(_){}
+  const btn=document.querySelector('[onclick="allcliLoadData()"]');
+  if(btn){btn.textContent='⏳ Descargando...';btn.disabled=true;}
+  const poll=()=>{
+    if(OBJF!=='todos')return;
+    if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){ALLCLI_CACHE=null;renderAllClients();return;}
+    renderAllClients();
+    setTimeout(poll,2500);
+  };
+  setTimeout(poll,1200);
+};
 // Delegado de botones
 document.addEventListener('click',function(e){
   const b=e.target.closest('.ac-btn[data-ac]'); if(!b)return;
