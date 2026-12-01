@@ -7839,9 +7839,12 @@ function _allcliBuildCache(){
   const cache={};
   if(!DETA_DB||!DETA_DB.rows)return cache;
   const H=DETA_DB.H;
+  // Normaliza codigo quitando 'P' inicial, ceros, mayusculas — para matchear con RDV
+  const norm=c=>String(c||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
   DETA_DB.rows.forEach(r=>{
-    const cc=String(getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
-    if(!cc)return;
+    const ccRaw=String(getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
+    if(!ccRaw)return;
+    const cc=norm(ccRaw);
     const fec=detaParseFecha(getCell(r,'Fecha',H)); if(!fec)return;
     const y=fec.getFullYear(), m=fec.getMonth();
     const imp=detaNum(getCell(r,'Importe',H));
@@ -7873,7 +7876,8 @@ function renderAllClients(){
   const years=[...new Set(Object.values(ALLCLI_CACHE).flatMap(c=>Object.keys(c.years).map(Number)))].sort((a,b)=>b-a);
   const curYear=ALLCLI_YEAR==='ALL'?(years[0]||new Date().getFullYear()):+ALLCLI_YEAR;
   const list=CLI.map(c=>{
-    const cc=String(c.code||'').trim();
+    const nn=s2=>String(s2||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
+    const cc=nn(c.code);
     const yearData=ALLCLI_CACHE[cc]&&ALLCLI_CACHE[cc].years[curYear]?ALLCLI_CACHE[cc].years[curYear]:null;
     const impTotal=yearData?yearData.t:0;
     const nMeses=yearData?yearData.m.filter(v=>v>0).length:0;
@@ -7933,7 +7937,9 @@ document.addEventListener('click',function(e){
 function allcliOpenHistorial(c){
   const bd=document.getElementById('vendModalBd'); if(!bd)return;
   if(!ALLCLI_CACHE)ALLCLI_CACHE=_allcliBuildCache();
-  const code=String(c.code||'').trim();
+  const codeRaw=String(c.code||'').trim();
+  const nn=s2=>String(s2||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
+  const code=nn(codeRaw);
   const cli=c.cliente||c.negocio||'';
   const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   const data=ALLCLI_CACHE[code];
@@ -7989,9 +7995,18 @@ function allcliOpenComentarios(c){
 }
 
 /* ============ VENTAS POR MES · CLIENTES CLAVE 80/20 (vpmk) ============ */
-const VPMK_CLASIFS=['PREMIUM','AGM','ESTANDAR','VALUE','LUBRICANTES','MOTOBATERIAS','FILTROS','LLANTAS','OTROS'];
+const VPMK_CLASIFS=['ACUMULADORES','PREMIUM','AGM','ESTANDAR','VALUE','LUBRICANTES','MOTOBATERIAS','FILTROS','LLANTAS','OTROS'];
 let VPMK={refMonth:null,refYear:null,extraMonths:[],vendor:'ALL',clasif:'ALL',search:''};
-function vpmkClassify(clas){
+function vpmkClassify(clas,codP){
+  // Prioridad: codigo de producto (acumuladores 021001XX)
+  const code=String(codP||'').replace(/[^0-9]/g,'');
+  if(code.startsWith('021001')){
+    const suf=code.substring(6,8);
+    if(['01','02','04'].includes(suf))return 'ESTANDAR';
+    if(['05','07','08','09','10','13'].includes(suf))return 'PREMIUM';
+    if(suf==='12')return 'AGM';
+    if(['03','06','11'].includes(suf))return 'VALUE';
+  }
   const k=keyName(clas||'');
   if(/PREMIUM/.test(k))return 'PREMIUM';
   if(/\bAGM\b/.test(k))return 'AGM';
@@ -8009,7 +8024,10 @@ function vpmkData(){
   const all=detaAll();
   // Filtros
   let rows=all;
-  if(VPMK.clasif!=='ALL')rows=rows.filter(x=>vpmkClassify(x.clas)===VPMK.clasif);
+  if(VPMK.clasif!=='ALL'){
+    if(VPMK.clasif==='ACUMULADORES'){const ACUM=new Set(['PREMIUM','AGM','ESTANDAR','VALUE']);rows=rows.filter(x=>ACUM.has(vpmkClassify(x.clas,x.codP)));}
+    else rows=rows.filter(x=>vpmkClassify(x.clas,x.codP)===VPMK.clasif);
+  }
   if(VPMK.vendor!=='ALL')rows=rows.filter(x=>x.vendedor===VPMK.vendor);
   if(VPMK.search){const q=keyName(VPMK.search);rows=rows.filter(x=>keyName((x.cli||'')+' '+(x.codC||'')).indexOf(q)>=0);}
   // Agrega por cliente × (año-mes)
@@ -8036,7 +8054,7 @@ function vpmkData(){
     let prev=g.refCant;
     extras.forEach((k,i)=>{
       const c=(g.byMonth[k]||{}).cant||0;
-      g.extrasWithDiff.push({k,cant:c,dif:prev-c});
+      g.extrasWithDiff.push({k,cant:c,dif:c-prev});
       prev=c;
     });
   });
@@ -8056,7 +8074,7 @@ function renderVpMKey(){
     const poll=()=>{
       if(REPORT!=='vpmk')return;
       if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){renderVpMKey();return;}
-      if(Date.now()-started>120000){body.innerHTML='<div class="empty-state" style="padding:30px;text-align:center"><h3>La carga tarda demasiado</h3><button class="btn" style="margin-top:16px" onclick="DETA_PROMISE=null;renderVpMKey()">Reintentar</button></div>';return;}
+      if(Date.now()-started>300000){body.innerHTML='<div class="empty-state" style="padding:30px;text-align:center"><h3>La descarga sigue en curso</h3><p style="color:var(--muted);margin:8px 0">El detalle de ventas tiene ~85k filas y tarda ~2 min la 1ª vez. Quédate en esta pestaña o abre el reporte de Llantas — una vez cargado queda en memoria toda la sesión.</p><button class="btn" style="margin-top:16px" onclick="renderVpMKey()">Continuar esperando</button></div>';return;}
       try{detaPaintLoader();}catch(_){}
       setTimeout(poll,800);
     };
@@ -8158,7 +8176,12 @@ function renderVpMKey(){
     let timer;
     ta.addEventListener('input',e=>{
       clearTimeout(timer);
-      timer=setTimeout(()=>{_vpmkSaveComment(ta.dataset.cod,VPMK.refYear,VPMK.refMonth,ta.value);},800);
+      ta.style.borderColor='#f59e0b'; ta.title='Guardando…';
+      timer=setTimeout(()=>{
+        _vpmkSaveComment(ta.dataset.cod,VPMK.refYear,VPMK.refMonth,ta.value)
+          .then(ok=>{ta.style.borderColor=ok?'#10b981':'#ef4444';ta.title=ok?'✓ Guardado en Sheets':'✗ Error al guardar';
+            setTimeout(()=>{ta.style.borderColor='';ta.title='';},2000);});
+      },800);
     });
   });
 }
@@ -8179,11 +8202,11 @@ function _vpmkFindComment(codC,year,month){
   return '';
 }
 function _vpmkSaveComment(codC,year,month,text){
-  if(!codC||!SAVE_URL||SAVE_URL.indexOf('http')!==0)return;
+  if(!codC||!SAVE_URL||SAVE_URL.indexOf('http')!==0)return Promise.resolve(false);
   const monthName=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'][month];
-  // Reutiliza el endpoint guardarComentario (clave 'cierre')
   const body={action:'guardarcomentario',codCliente:codC,mes:monthName,anio:String(year),updates:{cierre:text}};
-  fetch(SAVE_URL,{method:'POST',body:JSON.stringify(body),redirect:'follow'}).catch(()=>{});
+  return fetch(SAVE_URL,{method:'POST',body:JSON.stringify(body),redirect:'follow'})
+    .then(r=>r.json()).then(j=>!!(j&&j.ok)).catch(()=>false);
 }
 function vpmkExportExcel(){
   const data=vpmkData();const {arr,extras,refKey}=data;
@@ -8206,15 +8229,23 @@ function vpmkExportPDF(){
   const data=vpmkData();const {arr,extras}=data;
   const w=window.open('','_blank');
   const monthLbl=VPMK_MONTHS[VPMK.refMonth]+' '+VPMK.refYear;
+  // Recoger comentarios actuales (de los textarea) para pasarlos al PDF
+  const cmtMap={};
+  document.querySelectorAll('.vpmk-cmt').forEach(ta=>{cmtMap[ta.dataset.cod]=(ta.value||'').trim();});
   let rows=arr.map(g=>{
-    const cmt=_vpmkFindComment(g.codC,VPMK.refYear,VPMK.refMonth);
-    let xtra='';g.extrasWithDiff.forEach(e=>{const [y,m]=e.k.split('-');xtra+='<td>'+VPMK_MONTHS[+m-1]+' '+y+': '+e.cant+' (Δ '+(e.dif>0?'-':'+')+Math.abs(e.dif)+')</td>';});
-    return '<tr'+(g.key?' style="background:#fff8dc"':'')+'><td>'+(g.key?'⭐ ':'')+esc(g.cli)+' <small style="color:#888">'+esc(g.codC||'')+'</small></td><td>'+esc(g.vendor)+'</td><td><b>'+(g.refCant||0)+'</b></td>'+xtra+'<td style="font-size:10px">'+esc(cmt)+'</td></tr>';
+    const cmt=cmtMap[g.codC]||_vpmkFindComment(g.codC,VPMK.refYear,VPMK.refMonth);
+    let xtra='';
+    g.extrasWithDiff.forEach(e=>{
+      const [y,m]=e.k.split('-');
+      const signo=e.dif>0?'+':(e.dif<0?'-':'');
+      xtra+='<td style="text-align:right">'+(e.cant||0)+'</td><td style="text-align:right;color:'+(e.dif>0?'#16a34a':(e.dif<0?'#dc2626':'#555'))+'">'+signo+Math.abs(e.dif||0)+'</td>';
+    });
+    return '<tr'+(g.key?' style="background:#fef3c7"':'')+'><td>'+(g.key?'[CLAVE] ':'')+esc(g.cli)+' <small style="color:#888">'+esc(g.codC||'')+'</small></td><td>'+esc(g.vendor)+'</td><td style="text-align:right;font-weight:bold">'+(g.refCant||0)+'</td>'+xtra+'<td style="font-size:10px">'+esc(cmt)+'</td></tr>';
   }).join('');
-  let colHd='<tr><th>Cliente</th><th>Vendedor</th><th>'+monthLbl+'</th>';
-  extras.forEach(k=>{const [y,m]=k.split('-');colHd+='<th>'+VPMK_MONTHS[+m-1]+' '+y+'</th>';});
-  colHd+='<th>Comentario</th></tr>';
-  w.document.write('<html><head><title>Seguimiento clientes clave '+monthLbl+'</title><style>body{font-family:Arial;padding:20px;font-size:11px}h1{color:#0b1a3a;font-size:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:4px 7px;text-align:left}th{background:#0b1a3a;color:#ffd21e}</style></head><body><h1>⭐ Seguimiento de clientes clave · '+monthLbl+'</h1><p>Vendedor: '+esc(VPMK.vendor)+' · Clasificación: '+esc(VPMK.clasif)+'</p><table>'+colHd+rows+'</table><div style="margin-top:20px;font-size:10px;color:#666">Generado '+new Date().toLocaleString('es-MX')+' · Grupo Llanterama</div></body></html>');
+  let colHd='<tr><th>Cliente</th><th>Vendedor</th><th>'+monthLbl+' (uds)</th>';
+  extras.forEach(k=>{const [y,m]=k.split('-');colHd+='<th>'+VPMK_MONTHS[+m-1]+' '+y+' (uds)</th><th>Diferencia</th>';});
+  colHd+='<th>Comentario / seguimiento</th></tr>';
+  w.document.write('<html><head><meta charset="utf-8"><title>Seguimiento clientes clave '+monthLbl+'</title><style>body{font-family:Arial;padding:18px;font-size:11px;color:#222}h1{color:#0b1a3a;font-size:17px;margin-bottom:4px}h2{color:#555;font-size:12px;font-weight:normal;margin-bottom:14px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}th{background:#0b1a3a;color:#fff;font-size:10.5px}tr{page-break-inside:avoid}</style></head><body><h1>Seguimiento de clientes clave - '+monthLbl+'</h1><h2>Vendedor: '+esc(VPMK.vendor)+' | Clasificacion: '+esc(VPMK.clasif)+' | '+arr.length+' clientes ('+arr.filter(g=>g.key).length+' clave)</h2><table>'+colHd+rows+'</table><div style="margin-top:20px;font-size:10px;color:#666">Generado '+new Date().toLocaleString('es-MX')+' - Grupo Llanterama Poza Rica</div></body></html>');
   w.document.close();setTimeout(()=>w.print(),400);
 }
 
