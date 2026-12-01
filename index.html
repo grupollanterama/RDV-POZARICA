@@ -5185,12 +5185,12 @@ function detaNum(v){const n=parseNum(v); return n==null?0:n;}
 function detaMapRow(r,H,orgId){
   const codP=String(getCell(r,'Codigo',H)||'').trim();
   const desc=String(getCell(r,'Descripcion',H)||'').trim();
-  const codV=String(getCell(r,'Cod Vend 1',H)||'').trim();
+  const codV=String((getCell(r,'CODVEND1',H)||getCell(r,'Cod Vend 1',H))||'').trim();
   const cant=detaNum(getCell(r,'Cantidad',H));
   const imp =detaNum(getCell(r,'Importe',H));
   const costo=detaNum(getCell(r,'Costo',H));
   const cli =String(getCell(r,'Cliente',H)||'').trim();
-  const codC=String(getCell(r,'Cod de cliente',H)||'').trim();
+  const codC=String(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
   const clas=String(getCell(r,'Clasificacion',H)||'').trim();
   const almacen=String(getCell(r,'Almacen',H)||'').trim();
   const fac =String(getCell(r,'Factura',H)||'').trim();
@@ -5817,10 +5817,10 @@ let LLT={org:'ALL',vendor:'ALL',clasif:new Set(LLT_CLASIFS),view:'resumen',sort:
 function _lltMapRowRaw(r,H,orgId){
   const codP=String(getCell(r,'Codigo',H)||'').trim();
   const desc=String(getCell(r,'Descripcion',H)||'').trim();
-  const codV=String(getCell(r,'Cod Vend 1',H)||'').trim();
+  const codV=String((getCell(r,'CODVEND1',H)||getCell(r,'Cod Vend 1',H))||'').trim();
   const cant=detaNum(getCell(r,'Cantidad',H));
   const cli=String(getCell(r,'Cliente',H)||'').trim();
-  const codC=String(getCell(r,'Cod de cliente',H)||'').trim();
+  const codC=String(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
   const clas=String(getCell(r,'Clasificacion',H)||'').trim();
   const almacen=String(getCell(r,'Almacen',H)||'').trim();
   const fecha=getCell(r,'Fecha',H);
@@ -7229,7 +7229,7 @@ function campAgg(startDt,endDt){
   const H=CAMP_DB.H, s=dnum(startDt), e=dnum(endDt);
   const out={}; CAMP_CLIENTS.forEach(([code,name])=>{out[_normCode(code).noz]={code,name,PREMIUM:0,AGM:0,ESTANDAR:0,dcto:0,days:{}};});
   CAMP_DB.rows.forEach(r=>{
-    const cc=_normCode(getCell(r,'Cod de cliente',H)).noz; if(!(cc in out))return;
+    const cc=_normCode(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)).noz; if(!(cc in out))return;
     const dt=parseCampDate(getCell(r,'Fecha',H)); if(!dt)return; const dn=dnum(dt); if(dn<s||dn>e)return;
     const code=getCell(r,'Codigo',H).replace(/\s+/g,'').toUpperCase(); const line=ACU_MAP[code]; if(!line)return;
     const qty=parseNum(getCell(r,'Cantidad',H))||0;
@@ -7842,7 +7842,7 @@ function _allcliBuildCache(){
   // Normaliza codigo quitando 'P' inicial, ceros, mayusculas — para matchear con RDV
   const norm=c=>String(c||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
   DETA_DB.rows.forEach(r=>{
-    const ccRaw=String(getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
+    const ccRaw=String(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
     if(!ccRaw)return;
     const cc=norm(ccRaw);
     const fec=detaParseFecha(getCell(r,'Fecha',H)); if(!fec)return;
