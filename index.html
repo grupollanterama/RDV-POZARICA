@@ -1088,6 +1088,34 @@ tr.deta-det td{background:rgba(255,210,30,.04);border-bottom:2px solid var(--lin
 .llt-tbl-suc .total-anio{background:linear-gradient(135deg,var(--accent),#ffdf6b) !important;color:var(--navy) !important;font-weight:900 !important;border-left:3px solid var(--navy) !important}
 .llt-tbl-suc tr.llt-totrow td.total-anio{background:var(--navy) !important;color:var(--accent) !important}
 /* Compactar tablas de llantas (sucursales y estratégicos) para evitar scroll horizontal */
+/* === Ventas Por Mes (VPM) === */
+.vpm-sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.vpm-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.vpm-hd h2{font-family:'Archivo';font-weight:800;font-size:18px;background:linear-gradient(90deg,#10b981,#06b6d4);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.3px}
+.vpm-note{color:var(--muted);font-size:12px;margin-bottom:12px}
+.vpm-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;padding:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+.vpm-filters label{display:block;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.vpm-filters select,.vpm-filters input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--txt);font-family:'Inter';font-weight:600}
+.vpm-tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-width:100%;max-height:620px}
+table.vpm-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:11.5px;min-width:900px}
+table.vpm-tbl th,table.vpm-tbl td{padding:5px 7px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:right;white-space:nowrap}
+table.vpm-tbl th.l,table.vpm-tbl td.l{text-align:left}
+table.vpm-tbl thead th{background:linear-gradient(135deg,#065f46,#047857);color:#d1fae5;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0;z-index:5;border-bottom:3px solid #10b981}
+table.vpm-tbl thead tr:nth-child(2) th{top:28px;font-size:10px;background:#083a2b;color:#a7f3d0;font-weight:700}
+table.vpm-tbl td.cli-c{position:sticky;left:0;background:var(--panel);z-index:3;font-weight:700;min-width:240px;max-width:300px;overflow:hidden;text-overflow:ellipsis;border-right:2px solid var(--amber)}
+table.vpm-tbl th.cli-h{position:sticky;left:0;z-index:7;background:linear-gradient(135deg,#064e3b,#047857)!important;border-right:2px solid var(--amber)}
+table.vpm-tbl tr:hover td{background:rgba(16,185,129,.08)}
+table.vpm-tbl tr:hover td.cli-c{background:rgba(16,185,129,.18)}
+table.vpm-tbl td.num{font-family:'IBM Plex Mono';font-weight:700}
+table.vpm-tbl td.bestm{background:rgba(255,210,30,.35)!important;position:relative}
+table.vpm-tbl td.bestm::after{content:'★';position:absolute;top:0;right:3px;font-size:9px;color:#8a6a00;opacity:.85}
+table.vpm-tbl td.total-anio{background:linear-gradient(135deg,#ffd21e,#ffdf6b)!important;color:var(--navy)!important;font-weight:900}
+table.vpm-tbl td.prom-c{background:rgba(6,182,212,.15)!important;color:#0e7490!important;font-weight:800}
+table.vpm-tbl tr.vpm-totrow td{background:var(--navy)!important;color:var(--amber)!important;font-weight:900;border-top:3px solid var(--amber)}
+table.vpm-tbl tr.vpm-promrow td{background:#0e7490!important;color:#ecfeff!important;font-weight:800}
+table.vpm-tbl td.up{color:#10b981}table.vpm-tbl td.down{color:#ef4444}
+.vpm-count{font-size:11px;color:var(--muted);font-weight:700}
+.vpm-nodata{padding:30px;text-align:center;color:var(--muted);font-size:13px}
 .llt-tbl-suc{font-size:11px}
 .llt-tbl-suc td, .llt-tbl-suc th{padding:4px 5px}
 .llt-tbl-suc th.llt-mhead, .llt-tbl-suc th.suc-hd{padding:5px 4px;font-size:11px}
@@ -3482,6 +3510,7 @@ const REP_TABS=[
   ['yvy','A\u00f1o vs A\u00f1o \u00b7 comparativo mensual por cliente'],
   ['vpv','Desempe\u00f1o por vendedor \u00b7 25 vs 26 por l\u00ednea'],
   ['llt','Reporte general de Llantas'],
+  ['vpm','📅 Ventas por mes · por cliente'],
   ['acuJul26','Recuperaci\u00f3n Acumulador Julio \u00b7 concluida'],
   ['act1','Act. 1 \u00b7 Carpeta de ruta'],
   ['act2','Act. 2-3 \u00b7 Reporte de visitas'],
@@ -3512,6 +3541,7 @@ function renderActiveReport(){
   else if(REPORT==='yvy')renderYvY();
   else if(REPORT==='vpv')renderVpV();
   else if(REPORT==='llt')renderLlantas();
+  else if(REPORT==='vpm')renderVpM();
   else if(REPORT==='acuJul26')renderAcuJul26();
   else if(REPORT==='fact')renderFactSemanal();
   else if(REPORT==='cmp')renderComparativo();
@@ -7538,6 +7568,197 @@ async function init(){
   if(ROLE==='libre' && STATE.screen==='rep'){ /* libre acceso a llantas, no tocar */ }
   else if(ROLE==='directivo'||ROLE==='vendedor') goHome();
   else showWelcome();
+}
+
+/* ===================== VENTAS POR MES (VPM) ===================== */
+const VPM_CLASIFS=['PREMIUM','AGM','ESTANDAR','VALUE','LUBRICANTES','MOTOBATERIAS','FILTROS','LLANTAS','OTROS'];
+let VPM={year:'ALL',vendor:'ALL',clasif:'ALL',search:''};
+function vpmClassify(clas){
+  const k=keyName(clas||'');
+  if(/PREMIUM/.test(k))return 'PREMIUM';
+  if(/\bAGM\b/.test(k))return 'AGM';
+  if(/ESTANDAR/.test(k))return 'ESTANDAR';
+  if(/VALUE/.test(k))return 'VALUE';
+  if(/LUBRICAN/.test(k))return 'LUBRICANTES';
+  if(/MOTOBAT/.test(k))return 'MOTOBATERIAS';
+  if(/FILTRO/.test(k))return 'FILTROS';
+  if(/CHINA\s*AUTO|(^|\s)1\s*AUT|(^|\s)2\s*CAMTA|(^|\s)3\s*CAMION/.test(k))return 'LLANTAS';
+  return 'OTROS';
+}
+function vpmData(){
+  const all=detaAll();
+  const years=[...new Set(all.map(x=>x.y).filter(Boolean))].sort();
+  const y2=years[years.length-1]||new Date().getFullYear();
+  const y1=years[years.length-2]||(y2-1);
+  let rows=all.filter(x=>x.y===y1||x.y===y2);
+  if(VPM.clasif!=='ALL')rows=rows.filter(x=>vpmClassify(x.clas)===VPM.clasif);
+  if(VPM.vendor!=='ALL')rows=rows.filter(x=>x.vendedor===VPM.vendor);
+  if(VPM.year==='y1')rows=rows.filter(x=>x.y===y1);
+  else if(VPM.year==='y2')rows=rows.filter(x=>x.y===y2);
+  if(VPM.search){
+    const q=keyName(VPM.search);
+    rows=rows.filter(x=>keyName((x.cli||'')+' '+(x.codC||'')).indexOf(q)>=0);
+  }
+  const byCli=new Map();
+  rows.forEach(x=>{
+    const d=detaParseFecha(x.fecha);if(!d)return;
+    const mo=d.getMonth();
+    const key=(x.codC||'')+'||'+(x.cli||'');
+    if(!byCli.has(key))byCli.set(key,{codC:x.codC,cli:x.cli||'(sin nombre)',vendor:x.vendedor,y1M:new Array(12).fill(0),y2M:new Array(12).fill(0)});
+    const g=byCli.get(key);
+    if(x.y===y1)g.y1M[mo]+=x.imp;
+    else if(x.y===y2)g.y2M[mo]+=x.imp;
+  });
+  const arr=[...byCli.values()];
+  arr.forEach(g=>{
+    g.y1T=g.y1M.reduce((a,b)=>a+b,0);
+    g.y2T=g.y2M.reduce((a,b)=>a+b,0);
+    g.dif=g.y2T-g.y1T;
+    g.pct=g.y1T>0?((g.y2T-g.y1T)/g.y1T*100):(g.y2T>0?100:0);
+    const nM1=g.y1M.filter(v=>v>0).length;
+    const nM2=g.y2M.filter(v=>v>0).length;
+    g.prom1=nM1>0?g.y1T/nM1:0;
+    g.prom2=nM2>0?g.y2T/nM2:0;
+    const base=g.y2T>g.y1T?g.y2M:g.y1M;
+    let bestI=-1,bestV=0;base.forEach((v,i)=>{if(v>bestV){bestV=v;bestI=i;}});
+    g.bestM=bestI;
+  });
+  arr.sort((a,b)=>(b.y1T+b.y2T)-(a.y1T+a.y2T));
+  return {arr,y1,y2};
+}
+function renderVpM(){
+  const body=document.getElementById('repBody');
+  if(!DETA_DB){
+    body.innerHTML='<div class="deta-loading"><div class="deta-load-title">Cargando ventas por mes…</div><div class="deta-load-sub">Se necesita el detalle de Llanterama Poza Rica.</div><div id="detaLoader"></div></div>';
+    detaPaintLoader();
+    loadDetalle().then(()=>{if(REPORT==='vpm')renderVpM();});
+    return;
+  }
+  const data=vpmData();
+  const {arr,y1,y2}=data;
+  const vendors=[...new Set(detaAll().map(x=>x.vendedor))].sort();
+  const MESES_C=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  const showY1=VPM.year!=='y2', showY2=VPM.year!=='y1';
+  const showBoth=showY1&&showY2;
+  const money=n=>!n?'—':'$'+Math.round(n).toLocaleString('es-MX');
+  const bloque=(monthsIdx,showExtras)=>{
+    let headTop='<th class="l cli-h" rowspan="2">Cliente · Vendedor</th>';
+    monthsIdx.forEach(m=>{headTop+='<th colspan="'+(showBoth?3:1)+'">'+MESES_C[m]+'</th>';});
+    if(showExtras){
+      headTop+='<th colspan="'+(showBoth?4:1)+'">TOTAL AÑO</th>';
+      headTop+='<th colspan="'+(showBoth?2:1)+'">PROM/MES</th>';
+    }
+    let headSub='';
+    monthsIdx.forEach(_=>{
+      if(showBoth)headSub+='<th>'+y1+'</th><th>'+y2+'</th><th>Dif</th>';
+      else headSub+='<th>'+(showY1?y1:y2)+'</th>';
+    });
+    if(showExtras){
+      if(showBoth)headSub+='<th>'+y1+'</th><th>'+y2+'</th><th>Dif</th><th>%Crec</th>';
+      else headSub+='<th>'+(showY1?y1:y2)+'</th>';
+      if(showBoth)headSub+='<th>'+y1+'</th><th>'+y2+'</th>';
+      else headSub+='<th>'+(showY1?y1:y2)+'</th>';
+    }
+    const cellMo=(g,mi)=>{
+      const a=g.y1M[mi]||0,b=g.y2M[mi]||0,d=b-a;
+      const dc=d>0?'up':(d<0?'down':'flat');
+      const best=g.bestM===mi;
+      if(showBoth)return '<td class="num muted'+(best?' bestm':'')+'">'+money(a)+'</td><td class="num'+(best?' bestm':'')+'">'+money(b)+'</td><td class="num '+dc+'">'+(d>0?'+':'')+(d?money(Math.abs(d)).replace('$',''):'0')+'</td>';
+      if(showY1)return '<td class="num'+(best?' bestm':'')+'">'+money(a)+'</td>';
+      return '<td class="num'+(best?' bestm':'')+'">'+money(b)+'</td>';
+    };
+    const rowFor=(g)=>{
+      let cells='';
+      monthsIdx.forEach(mi=>cells+=cellMo(g,mi));
+      if(showExtras){
+        const dc=g.dif>0?'up':(g.dif<0?'down':'flat');
+        if(showBoth){
+          cells+='<td class="num total-anio">'+money(g.y1T)+'</td><td class="num total-anio">'+money(g.y2T)+'</td><td class="num total-anio '+dc+'">'+(g.dif>0?'+':'')+money(Math.abs(g.dif)).replace('$','')+'</td><td class="num total-anio '+dc+'">'+(g.pct>0?'+':'')+Math.round(g.pct)+'%</td>';
+          cells+='<td class="num prom-c">'+money(g.prom1)+'</td><td class="num prom-c">'+money(g.prom2)+'</td>';
+        }else{
+          cells+='<td class="num total-anio">'+money(showY1?g.y1T:g.y2T)+'</td>';
+          cells+='<td class="num prom-c">'+money(showY1?g.prom1:g.prom2)+'</td>';
+        }
+      }
+      return '<tr><td class="l cli-c" title="'+esc(g.cli)+'"><b>'+esc(g.cli)+'</b><div style="font-size:10px;color:var(--muted);font-weight:600">'+esc(g.vendor)+' · '+esc(g.codC||'')+'</div></td>'+cells+'</tr>';
+    };
+    const tRow=(label,cls)=>{
+      let cells='';
+      monthsIdx.forEach(mi=>{
+        const a=arr.reduce((s,g)=>s+(g.y1M[mi]||0),0);
+        const b=arr.reduce((s,g)=>s+(g.y2M[mi]||0),0);
+        const d=b-a;
+        if(showBoth){const dc=d>0?'up':(d<0?'down':'flat');cells+='<td class="num">'+money(a)+'</td><td class="num">'+money(b)+'</td><td class="num '+dc+'">'+(d>0?'+':'')+money(Math.abs(d)).replace('$','')+'</td>';}
+        else cells+='<td class="num">'+money(showY1?a:b)+'</td>';
+      });
+      if(showExtras){
+        const t1=arr.reduce((s,g)=>s+g.y1T,0);
+        const t2=arr.reduce((s,g)=>s+g.y2T,0);
+        const td=t2-t1,tp=t1>0?Math.round((t2-t1)/t1*100):0;
+        const dc=td>0?'up':(td<0?'down':'flat');
+        if(showBoth){
+          cells+='<td class="num">'+money(t1)+'</td><td class="num">'+money(t2)+'</td><td class="num '+dc+'">'+(td>0?'+':'')+money(Math.abs(td)).replace('$','')+'</td><td class="num '+dc+'">'+(tp>0?'+':'')+tp+'%</td>';
+          const p1=arr.reduce((s,g)=>s+g.prom1,0),p2=arr.reduce((s,g)=>s+g.prom2,0);
+          cells+='<td class="num">'+money(p1)+'</td><td class="num">'+money(p2)+'</td>';
+        }else{
+          cells+='<td class="num">'+money(showY1?t1:t2)+'</td>';
+          const pp=arr.reduce((s,g)=>s+(showY1?g.prom1:g.prom2),0);
+          cells+='<td class="num">'+money(pp)+'</td>';
+        }
+      }
+      return '<tr class="'+cls+'"><td class="l cli-c"><b>'+label+'</b></td>'+cells+'</tr>';
+    };
+    const totRow=tRow('TOTAL','vpm-totrow');
+    const bodyRows=arr.length?arr.map(rowFor).join('')+totRow:'<tr><td colspan="99" class="vpm-nodata">Sin datos con esos filtros</td></tr>';
+    return '<div class="vpm-tbl-wrap"><table class="vpm-tbl"><thead><tr>'+headTop+'</tr><tr>'+headSub+'</tr></thead><tbody>'+bodyRows+'</tbody></table></div>';
+  };
+  const vendorOpts='<option value="ALL">Todos los vendedores</option>'+vendors.map(v=>'<option value="'+esc(v)+'"'+(VPM.vendor===v?' selected':'')+'>'+esc(v)+'</option>').join('');
+  const clasifOpts='<option value="ALL">Todas las clasificaciones</option>'+VPM_CLASIFS.map(c=>'<option value="'+c+'"'+(VPM.clasif===c?' selected':'')+'>'+c+'</option>').join('');
+  const yearOpts='<option value="ALL"'+(VPM.year==='ALL'?' selected':'')+'>Ambos años ('+y1+' vs '+y2+')</option><option value="y1"'+(VPM.year==='y1'?' selected':'')+'>Solo '+y1+'</option><option value="y2"'+(VPM.year==='y2'?' selected':'')+'>Solo '+y2+'</option>';
+  body.innerHTML=
+    '<section class="vpm-sec">'+
+      '<div class="vpm-hd"><h2>📅 Ventas por mes · por cliente</h2><button class="btn ghost" onclick="vpmExportExcel()">📅 Excel</button></div>'+
+      '<div class="vpm-note">Importe facturado por cliente, mes a mes. Filtra por año, vendedor o clasificación. La columna <b>Cliente</b> queda fija a la izquierda al desplazarse. La estrella marca el mejor mes de cada cliente.</div>'+
+      '<div class="vpm-filters">'+
+        '<div><label>Año</label><select id="vpmYear">'+yearOpts+'</select></div>'+
+        '<div><label>Vendedor</label><select id="vpmVendor">'+vendorOpts+'</select></div>'+
+        '<div><label>Clasificación</label><select id="vpmClasif">'+clasifOpts+'</select></div>'+
+        '<div><label>Buscar cliente</label><input id="vpmSearch" type="text" placeholder="Nombre o código…" value="'+esc(VPM.search)+'"></div>'+
+      '</div>'+
+      '<div class="vpm-count">Mostrando <b>'+arr.length+'</b> clientes</div>'+
+      '<div style="margin:14px 0 6px"><b>Primer semestre (Ene – Jun):</b></div>'+
+      bloque([0,1,2,3,4,5],false)+
+      '<div style="margin:18px 0 6px"><b>Segundo semestre + TOTAL AÑO + PROM/MES:</b></div>'+
+      bloque([6,7,8,9,10,11],true)+
+    '</section>';
+  const bind=(id,prop)=>{const el=document.getElementById(id);if(el)el.addEventListener('change',e=>{VPM[prop]=e.target.value;renderVpM();});};
+  bind('vpmYear','year');bind('vpmVendor','vendor');bind('vpmClasif','clasif');
+  const sInp=document.getElementById('vpmSearch');
+  if(sInp){let tmr;sInp.addEventListener('input',e=>{clearTimeout(tmr);const v=e.target.value;tmr=setTimeout(()=>{VPM.search=v;renderVpM();},350);});}
+}
+function vpmExportExcel(){
+  const data=vpmData();const {arr,y1,y2}=data;
+  const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  const NAVY='0b1a3a',GREEN='10b981';
+  const r=n=>n?Math.round(n):0;
+  let head='<tr><th style="background:#'+NAVY+';color:#'+GREEN+';padding:6px;border:1px solid #'+NAVY+'">Cliente</th><th style="background:#'+NAVY+';color:#'+GREEN+';padding:6px;border:1px solid #'+NAVY+'">Código</th><th style="background:#'+NAVY+';color:#'+GREEN+';padding:6px;border:1px solid #'+NAVY+'">Vendedor</th>';
+  MESES.forEach(m=>{head+='<th colspan="2" style="background:#'+NAVY+';color:#'+GREEN+';padding:6px;border:1px solid #'+NAVY+'">'+m+'</th>';});
+  head+='<th style="background:#'+GREEN+';color:#fff;padding:6px;border:1px solid #'+NAVY+'">Total '+y1+'</th><th style="background:#'+GREEN+';color:#fff;padding:6px;border:1px solid #'+NAVY+'">Total '+y2+'</th><th style="background:#'+GREEN+';color:#fff;padding:6px;border:1px solid #'+NAVY+'">%Crec</th></tr>';
+  let sub='<tr><th colspan="3"></th>';
+  for(let i=0;i<12;i++)sub+='<th style="background:#e5e7eb;padding:4px;border:1px solid #cfd8e8;font-size:10px">'+y1+'</th><th style="background:#e5e7eb;padding:4px;border:1px solid #cfd8e8;font-size:10px">'+y2+'</th>';
+  sub+='<th></th><th></th><th></th></tr>';
+  let body=arr.map(g=>{
+    let cells='<td style="padding:5px 9px;border:1px solid #cfd8e8">'+esc(g.cli)+'</td><td style="padding:5px 9px;border:1px solid #cfd8e8;font-family:Consolas">'+esc(g.codC||'')+'</td><td style="padding:5px 9px;border:1px solid #cfd8e8">'+esc(g.vendor)+'</td>';
+    for(let i=0;i<12;i++)cells+='<td style="text-align:right;padding:4px;border:1px solid #cfd8e8;font-family:Consolas">'+r(g.y1M[i])+'</td><td style="text-align:right;padding:4px;border:1px solid #cfd8e8;font-family:Consolas">'+r(g.y2M[i])+'</td>';
+    cells+='<td style="text-align:right;padding:4px;border:1px solid #cfd8e8;font-family:Consolas;background:#fff8dc;font-weight:bold">'+r(g.y1T)+'</td><td style="text-align:right;padding:4px;border:1px solid #cfd8e8;font-family:Consolas;background:#fff8dc;font-weight:bold">'+r(g.y2T)+'</td><td style="text-align:right;padding:4px;border:1px solid #cfd8e8;font-family:Consolas;background:#fff8dc;font-weight:bold">'+Math.round(g.pct)+'%</td>';
+    return '<tr>'+cells+'</tr>';
+  }).join('');
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body style="font-family:Arial;padding:14px"><h2 style="color:#'+NAVY+'">Ventas por mes · Poza Rica · '+y1+' vs '+y2+'</h2><p style="font-size:11px;color:#555">Filtros: Vendedor='+esc(VPM.vendor)+' · Clasificación='+esc(VPM.clasif)+' · Año='+esc(VPM.year)+'</p><table style="border-collapse:collapse;font-size:11px">'+head+sub+body+'</table></body></html>';
+  const blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='ventas_por_mes_poza_'+new Date().toISOString().slice(0,10)+'.xls';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},200);
 }
 init();
 </script>
