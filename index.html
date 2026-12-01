@@ -7628,10 +7628,21 @@ function vpmData(){
 }
 function renderVpM(){
   const body=document.getElementById('repBody');
-  if(!DETA_DB){
+  if(!DETA_DB||!DETA_DB.rows||!DETA_DB.rows.length){
     body.innerHTML='<div class="deta-loading"><div class="deta-load-title">Cargando ventas por mes…</div><div class="deta-load-sub">Se necesita el detalle de Llanterama Poza Rica.</div><div id="detaLoader"></div></div>';
-    detaPaintLoader();
-    loadDetalle().then(()=>{if(REPORT==='vpm')renderVpM();});
+    try{detaPaintLoader();}catch(_){}
+    try{loadDetalle();}catch(_){}
+    // Polling con timeout + manejo de error
+    const started=Date.now();
+    const poll=()=>{
+      if(REPORT!=='vpm')return;
+      if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){ renderVpM(); return; }
+      if(typeof DETA_ERR!=='undefined'&&DETA_ERR){ body.innerHTML='<div class="empty-state" style="padding:30px;text-align:center;color:var(--low)"><h3>No se pudo cargar el detalle</h3><p style="margin-top:8px;color:var(--muted)">'+esc(DETA_ERR)+'</p><button class="btn" style="margin-top:16px" onclick="DETA_PROMISE=null;DETA_ERR=\'\';renderVpM()">Reintentar</button></div>'; return; }
+      if(Date.now()-started>120000){ body.innerHTML='<div class="empty-state" style="padding:30px;text-align:center"><h3>La carga tarda demasiado</h3><p style="margin-top:8px;color:var(--muted)">Revisa que el Apps Script esté desplegado y la hoja detallepz tenga datos. También intenta cargar primero el reporte de <b>Llantas</b>, que comparte el mismo detalle.</p><button class="btn" style="margin-top:16px" onclick="DETA_PROMISE=null;renderVpM()">Reintentar</button></div>'; return; }
+      try{detaPaintLoader();}catch(_){}
+      setTimeout(poll,800);
+    };
+    setTimeout(poll,500);
     return;
   }
   const data=vpmData();
