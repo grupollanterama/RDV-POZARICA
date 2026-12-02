@@ -7644,7 +7644,7 @@ function vpmClassify(clas){
   if(/ESTANDAR/.test(k))return 'ESTANDAR';
   if(/VALUE/.test(k))return 'VALUE';
   if(/LUBRICAN/.test(k))return 'LUBRICANTES';
-  if(/MOTOBAT/.test(k))return 'MOTOBATERIAS';
+  if(/MOTOBAT|\bMOTO\b/.test(k))return 'MOTOBATERIAS';
   if(/FILTRO/.test(k))return 'FILTROS';
   if(/CHINA\s*AUTO|(^|\s)1\s*AUT|(^|\s)2\s*CAMTA|(^|\s)3\s*CAMION/.test(k))return 'LLANTAS';
   return 'OTROS';
@@ -8136,13 +8136,15 @@ function vpmkClassify(clas,codP){
     if(suf==='12')return 'AGM';
     if(['03','06','11'].includes(suf))return 'VALUE';
   }
+  if(code.startsWith('024001'))return 'MOTOBATERIAS';
+  if(code.startsWith('031002'))return 'FILTROS';
   const k=keyName(clas||'');
   if(/PREMIUM/.test(k))return 'PREMIUM';
   if(/\bAGM\b/.test(k))return 'AGM';
   if(/ESTANDAR/.test(k))return 'ESTANDAR';
   if(/VALUE/.test(k))return 'VALUE';
   if(/LUBRICAN/.test(k))return 'LUBRICANTES';
-  if(/MOTOBAT/.test(k))return 'MOTOBATERIAS';
+  if(/MOTOBAT|\bMOTO\b/.test(k))return 'MOTOBATERIAS';
   if(/FILTRO/.test(k))return 'FILTROS';
   if(/CHINA\s*AUTO|(^|\s)1\s*AUT|(^|\s)2\s*CAMTA|(^|\s)3\s*CAMION/.test(k))return 'LLANTAS';
   return 'OTROS';
