@@ -7988,20 +7988,73 @@ function allcliOpenHistorial(c){
   let body='';
   try{ body=(typeof historyTable==='function'&&c.rec)?historyTable(c.rec,true):'<div style="padding:30px;text-align:center;color:var(--muted)">No se pudo renderizar el historial.</div>'; }
   catch(_){ body='<div style="padding:30px;text-align:center;color:var(--muted)">Error al renderizar el historial.</div>'; }
+  // Guardar refs globales para la función de copiar
+  window._ALLCLI_LAST={cli:cli,code:code,vend:vend,neg:neg,zona:zona};
   bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:97vw;width:97vw;max-height:95vh">'+
-    '<div class="vend-modal-hd" style="background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:18px 24px"><div style="flex:1">'+
-      '<div style="font-size:10.5px;letter-spacing:1.5px;color:var(--amber);font-weight:900;text-transform:uppercase;margin-bottom:4px">📊 Historial de compra · unidades reales</div>'+
-      '<h3 style="font-family:Archivo;font-weight:800;font-size:22px;color:#fff;margin:2px 0 4px;line-height:1.2">'+esc(cli)+'</h3>'+
-      (neg?'<div style="color:#c9d6ec;font-size:12.5px;font-weight:600">'+esc(neg)+'</div>':'')+
-      '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:#c9d6ec">'+
-        '<span><b style="color:var(--amber)">Código:</b> <span style="font-family:IBM Plex Mono;font-weight:700;color:#fff">'+esc(code)+'</span></span>'+
-        (vend?'<span><b style="color:var(--amber)">Vendedor:</b> <span style="color:#fff">'+esc(vend)+'</span></span>':'')+
-        (zona?'<span><b style="color:var(--amber)">Zona:</b> <span style="color:#fff">'+esc(zona)+'</span></span>':'')+
+    '<div class="vend-modal-hd" style="background:#f4f7fc !important;color:#0b1a3a !important;padding:18px 24px;border-bottom:3px solid #ffd21e"><div style="flex:1">'+
+      '<div style="font-size:11px;letter-spacing:1.5px;color:#8a6a00;font-weight:900;text-transform:uppercase;margin-bottom:6px">📊 Historial de compra · unidades reales</div>'+
+      '<h3 style="font-family:Archivo;font-weight:900;font-size:32px;color:#0b1a3a !important;margin:4px 0 8px;line-height:1.1;letter-spacing:-.5px">'+esc(cli)+'</h3>'+
+      (neg?'<div style="color:#5a6a86;font-size:14px;font-weight:600;margin-bottom:6px">'+esc(neg)+'</div>':'')+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px">'+
+        '<span style="background:#0b1a3a;color:#ffd21e;padding:5px 12px;border-radius:8px;font-weight:800"><b>CÓDIGO:</b> <span style="font-family:IBM Plex Mono;color:#fff">'+esc(code)+'</span></span>'+
+        (vend?'<span style="background:#ffd21e;color:#0b1a3a;padding:5px 12px;border-radius:8px;font-weight:800"><b>VENDEDOR:</b> '+esc(vend)+'</span>':'')+
+        (zona?'<span style="background:#38bdf8;color:#fff;padding:5px 12px;border-radius:8px;font-weight:800"><b>ZONA:</b> '+esc(zona)+'</span>':'')+
       '</div>'+
-    '</div><button class="vend-modal-x" onclick="vendCloseModal()" style="color:#fff;font-size:24px">×</button></div>'+
-    '<div class="vend-modal-bd-inner allcli-histwrap" style="max-height:calc(95vh - 170px);overflow:auto;padding:16px 18px">'+body+'</div>'+
+      '<div style="margin-top:12px"><button onclick="allcliCopyHistorial()" style="background:#10b981;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:800;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>📋 Copiar tabla para pegar en Excel</button><span id="allcliCopyStatus" style="margin-left:10px;font-size:11.5px;color:#10b981;font-weight:700"></span></div>'+
+    '</div><button class="vend-modal-x" onclick="vendCloseModal()" style="color:#0b1a3a;font-size:28px;font-weight:900">×</button></div>'+
+    '<div class="vend-modal-bd-inner allcli-histwrap" id="allcliHistBody" style="max-height:calc(95vh - 240px);overflow:auto;padding:16px 18px">'+body+'</div>'+
   '</div>';
   bd.classList.add('open');
+}
+
+function allcliCopyHistorial(){
+  const info=window._ALLCLI_LAST||{};
+  const bodyEl=document.getElementById('allcliHistBody');
+  if(!bodyEl){return;}
+  // Buscar la tabla dentro del body del modal
+  const table=bodyEl.querySelector('table');
+  if(!table){
+    const st=document.getElementById('allcliCopyStatus');
+    if(st){st.textContent='❌ No se encontró la tabla';setTimeout(()=>st.textContent='',2500);}
+    return;
+  }
+  // Construir TSV (tab-separated) para pegar en Excel
+  // Primero: metadata del cliente
+  const lines=[];
+  lines.push('HISTORIAL DE COMPRA - UNIDADES REALES');
+  lines.push('Cliente:\t'+(info.cli||''));
+  if(info.neg)lines.push('Negocio:\t'+info.neg);
+  lines.push('Código:\t'+(info.code||''));
+  if(info.vend)lines.push('Vendedor:\t'+info.vend);
+  if(info.zona)lines.push('Zona:\t'+info.zona);
+  lines.push('');
+  // Extraer celdas de la tabla
+  const rows=table.querySelectorAll('tr');
+  rows.forEach(tr=>{
+    const cells=[];
+    tr.querySelectorAll('th,td').forEach(cell=>{
+      // Texto plano sin markup, colapsa espacios
+      let t=(cell.innerText||cell.textContent||'').replace(/\s+/g,' ').trim();
+      cells.push(t);
+    });
+    lines.push(cells.join('\t'));
+  });
+  const tsv=lines.join('\n');
+  // Copiar al portapapeles
+  const st=document.getElementById('allcliCopyStatus');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(tsv).then(()=>{
+      if(st){st.textContent='✓ Copiado. Ya puedes pegar en Excel (Ctrl+V)';setTimeout(()=>st.textContent='',3500);}
+    }).catch(err=>{
+      if(st){st.textContent='❌ No se pudo copiar: '+err.message;setTimeout(()=>st.textContent='',3500);}
+    });
+  }else{
+    // Fallback: textarea temporal
+    const ta=document.createElement('textarea');ta.value=tsv;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');if(st){st.textContent='✓ Copiado. Pega en Excel (Ctrl+V)';setTimeout(()=>st.textContent='',3500);}}
+    catch(_){if(st)st.textContent='❌ No se pudo copiar';}
+    ta.remove();
+  }
 }
 
 function allcliOpenComentarios(c){
