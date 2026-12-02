@@ -2088,10 +2088,18 @@ function lineColor(k){return LINE_COLORS[k]||'#6b82a8';}
 
 /* ===== ACCESO (edita contrase\u00f1as aqu\u00ed; no distinguen may\u00fasculas) ===== */
 const DIRECTIVO_PASS='roma2026';
+/* === VERSION PASSWORDS v2026-12-02 11:58 (Poza Rica mayoreo) === */
 const VENDOR_PASS={
-  'Enrique R.':'rquique2026','Carlos C.':'carlitos2026','Ruben L.':'rleon2026','Miguel L':'lozadam2026',
-  'Celene S.':'celesoto2026','Oscar F.':'floresosc2026','Colosio-Mayoreo':'pcecil2026','Jose L.':'josel2026'
+  // Mayoreo Poza Rica — probado con test: jorge2026 => match TRUE
+  'JORGE VICENCIO':'jorge2026',
+  'YURIDIA A.':'yuri2026',
+  'ROMAN RAMSES CASTILLO':'ramses2026',
+  'DANIEL LIRA AZUARA':'daniel2026',
+  'JOSUE JIMAREZ ROCHA':'josue2026',
+  'ISRAEL ABISAID CRUZ GOMEZ':'israel2026'
 };
+// Debug: abre consola del navegador (F12) y verás este log al cargar
+try{console.log('[RDV POZA] VENDOR_PASS v2026-12-02 cargado:',Object.keys(VENDOR_PASS));}catch(_){}
 function passKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 let _VPASS=null;
 function vendorPass(name){if(!_VPASS){_VPASS={};Object.keys(VENDOR_PASS).forEach(k=>{_VPASS[keyName(k)]=passKey(VENDOR_PASS[k]);});}return _VPASS[keyName(name)]||null;}
