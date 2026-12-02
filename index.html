@@ -7840,24 +7840,57 @@ let ALLCLI_YEAR='ALL';
 // Cache de agregados por codCliente desde DETA_DB (importes mensuales por año)
 let ALLCLI_CACHE=null;
 function _allcliBuildCache(){
+  // Estructura: cache[codCliente][codVend][year] = {m:[12], t:0}
   const cache={};
   if(!DETA_DB||!DETA_DB.rows)return cache;
   const H=DETA_DB.H;
-  // Normaliza codigo quitando 'P' inicial, ceros, mayusculas — para matchear con RDV
   const norm=c=>String(c||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
+  const normV=v=>String(v||'').trim().replace(/^0+/,'').padStart(3,'0');
   DETA_DB.rows.forEach(r=>{
     const ccRaw=String(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)||getCell(r,'Codigo Cliente',H)||'').trim();
     if(!ccRaw)return;
     const cc=norm(ccRaw);
+    const cv=normV(getCell(r,'CODVEND1',H)||getCell(r,'Cod Vend 1',H)||'');
     const fec=detaParseFecha(getCell(r,'Fecha',H)); if(!fec)return;
     const y=fec.getFullYear(), m=fec.getMonth();
     const imp=detaNum(getCell(r,'Importe',H));
-    if(!cache[cc])cache[cc]={years:{}};
-    if(!cache[cc].years[y])cache[cc].years[y]={m:new Array(12).fill(0),t:0};
-    cache[cc].years[y].m[m]+=imp;
-    cache[cc].years[y].t+=imp;
+    if(!cache[cc])cache[cc]={};
+    if(!cache[cc][cv])cache[cc][cv]={};
+    if(!cache[cc][cv][y])cache[cc][cv][y]={m:new Array(12).fill(0),t:0};
+    cache[cc][cv][y].m[m]+=imp;
+    cache[cc][cv][y].t+=imp;
   });
   return cache;
+}
+// Resolver CODVEND1 del vendedor del tablero actual (STATE.vendor) a partir de VENDOR_CODE_MAP
+function _allcliGetVendorCode(vendorName){
+  if(!vendorName)return null;
+  const map=(typeof VENDOR_CODE_MAP!=='undefined'&&VENDOR_CODE_MAP.llanterama)?VENDOR_CODE_MAP.llanterama:{};
+  const tgt=keyName(vendorName);
+  for(const code in map){
+    if(keyName(map[code])===tgt)return code;
+  }
+  return null;
+}
+// Devuelve totales (mensual + total) de UN cliente limitado al CODVEND1 del vendedor y año
+function _allcliGet(code,vendorCode,year){
+  if(!ALLCLI_CACHE)return null;
+  const c=ALLCLI_CACHE[code];
+  if(!c)return null;
+  // Si tenemos CODVEND1 del vendedor, SOLO sumamos ventas de ese codigo (evita que se mezclen ventas de otros vendedores al mismo cliente)
+  if(vendorCode){
+    const v=c[vendorCode];
+    if(!v||!v[year])return null;
+    return v[year];
+  }
+  // Sin vendorCode, sumar todos los CODVEND1
+  const sum={m:new Array(12).fill(0),t:0};
+  Object.values(c).forEach(byVend=>{
+    const yr=byVend[year]; if(!yr)return;
+    yr.m.forEach((v,i)=>{sum.m[i]+=v;});
+    sum.t+=yr.t;
+  });
+  return sum.t>0?sum:null;
 }
 function renderAllClients(){
   const grid=document.getElementById('cliGrid');
@@ -7877,14 +7910,19 @@ function renderAllClients(){
   if(!ALLCLI_CACHE)ALLCLI_CACHE=_allcliBuildCache();
   const hasDeta=DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length;
   // Años disponibles en DETA
-  const years=[...new Set(Object.values(ALLCLI_CACHE).flatMap(c=>Object.keys(c.years).map(Number)))].sort((a,b)=>b-a);
-  const curYear=ALLCLI_YEAR==='ALL'?(years[0]||new Date().getFullYear()):+ALLCLI_YEAR;
+  // Recolectar años disponibles en el nuevo formato
+  const yearSet=new Set();
+  Object.values(ALLCLI_CACHE).forEach(byVend=>{Object.values(byVend).forEach(byYr=>{Object.keys(byYr).forEach(y=>yearSet.add(+y));});});
+  const years=[...yearSet].sort((a,b)=>b-a);
+  const curYear=ALLCLI_YEAR==='ALL'?(years.includes(2026)?2026:(years[0]||new Date().getFullYear())):+ALLCLI_YEAR;
+  const nn=s2=>String(s2||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
+  // Resolver CODVEND1 del vendedor que estamos viendo — solo contamos sus ventas al cliente
+  const vendCode=_allcliGetVendorCode(STATE.vendor);
   const list=CLI.map(c=>{
-    const nn=s2=>String(s2||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
     const cc=nn(c.code);
-    const yearData=ALLCLI_CACHE[cc]&&ALLCLI_CACHE[cc].years[curYear]?ALLCLI_CACHE[cc].years[curYear]:null;
-    const impTotal=yearData?yearData.t:0;
-    const nMeses=yearData?yearData.m.filter(v=>v>0).length:0;
+    const data=_allcliGet(cc,vendCode,curYear);
+    const impTotal=data?data.t:0;
+    const nMeses=data?data.m.filter(v=>v>0).length:0;
     const promMes=nMeses>0?impTotal/nMeses:0;
     return {...c, impTotal, promMes, nMeses};
   });
@@ -7923,7 +7961,7 @@ function renderAllClients(){
   const detaWarn=hasDeta?'':'<div style="background:rgba(56,189,248,.08);border-left:4px solid var(--cyan);padding:14px 16px;border-radius:10px;margin-bottom:12px"><div style="font-weight:800;color:var(--navy);font-size:13px;margin-bottom:6px">📂 Detalle de ventas no cargado</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">Los importes de esta tabla vienen de la hoja <b>detallepz</b> (~85k filas). '+detaStat+'</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="allcliLoadData()">🔄 Cargar detalle ahora</button>'+(detaProg.loaded>0?'<span style="font-size:11px;color:var(--muted)">Se actualiza sola al terminar</span>':'')+'</div></div>';
   grid.innerHTML=
     '<div class="allcli-wrap">'+detaWarn+
-      '<div class="allcli-hd"><div><h3>📊 Todos los clientes del vendedor</h3><p>Top por volumen de ventas del año. Los ★ son los clientes clave (concentran ~80% de la venta).</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase">Año</label><select id="allcliYear" style="background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-weight:700">'+yearOpts+'</select><div style="font-size:11px;color:var(--muted);font-weight:700">'+keyCount+' clave de '+shown.length+'</div></div></div>'+
+      '<div class="allcli-hd"><div><h3>📊 Todos los clientes del vendedor</h3><p>Top por ventas en <b>'+curYear+'</b> · considera SOLO facturas con <b>CODVEND1 '+(vendCode||'?')+'</b> ('+esc(STATE.vendor||'')+'). Los ★ clave concentran ~80% de esa venta.</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase">Año</label><select id="allcliYear" style="background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-weight:700">'+yearOpts+'</select><div style="font-size:11px;color:var(--muted);font-weight:700">'+keyCount+' clave de '+shown.length+'</div></div></div>'+
       '<div class="allcli-tbl-wrap"><table class="allcli-tbl"><thead><tr>'+
         '<th>#</th><th>Código</th><th>Cliente / Negocio</th><th>Zona</th><th style="text-align:right">Importe '+curYear+'</th><th style="text-align:right">Prom/mes</th><th style="text-align:center">Acciones</th>'+
       '</tr></thead><tbody>'+(rows||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">Sin clientes</td></tr>')+'</tbody></table></div>'+
