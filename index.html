@@ -3395,7 +3395,7 @@ function historyTable(rec,compact){
   const rowFor=(line,opts)=>{
     opts=opts||{};
     let tot=null, totProm=null;
-    const cells=periods.map(p=>{const v=parseNum(getCell(p.row,line.real,H));if(v!=null){tot=(tot==null?0:tot)+v;if(p.rank!==curRank)totProm=(totProm==null?0:totProm)+v;}return `<td>${v!=null?fmtNum(v):'\u00b7'}</td>`;}).join('');
+    const cells=periods.map(p=>{let v=parseNum(getCell(p.row,line.real,H));if(window._DETA_OVERRIDE){const ano=getCell(p.row,'A\u00d1O',H)||getCell(p.row,'ANIO',H)||getCell(p.row,'ANO',H);const mes=getCell(p.row,'MES',H);const k=norm(ano)+'||'+String(mes||'').toUpperCase().trim();if(_DETA_OVERRIDE[k]&&_DETA_OVERRIDE[k][line.real]!=null){v=_DETA_OVERRIDE[k][line.real];}}if(v!=null){tot=(tot==null?0:tot)+v;if(p.rank!==curRank)totProm=(totProm==null?0:totProm)+v;}return `<td>${v!=null?fmtNum(v):'\u00b7'}</td>`;}).join('');
     const prom=(promPeriods.length&&totProm!=null)?Math.round(totProm/promPeriods.length):(promPeriods.length===0&&tot!=null?Math.round(tot/periods.length):null);
     const chev=opts.parent?G_CHEV:'';
     const cnt=opts.parent?`<span class="g-count">+${opts.count}</span>`:'';
