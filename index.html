@@ -8016,6 +8016,78 @@ document.addEventListener('click',function(e){
   if(ac==='cmts'){ allcliOpenComentarios(c); return; }
 });
 
+// Construye el historial de compra desde detallepz, agrupando por clasificacion y mes
+function _allcliBuildHistorialDesdeDetalle(codCliente){
+  const H=DETA_DB.H;
+  const norm=c=>String(c||'').toUpperCase().replace(/^P/,'').replace(/^0+/,'').trim();
+  const target=norm(codCliente);
+  // clasificaciones mostrar (orden)
+  const CATS=[
+    {key:'PREMIUM',label:'Premium',color:'#f472b6'},
+    {key:'AGM',label:'AGM',color:'#f59e0b'},
+    {key:'ESTANDAR',label:'Est\u00e1ndar',color:'#60a5fa'},
+    {key:'VALUE',label:'Value',color:'#c084fc'},
+    {key:'LUBRICANTES',label:'Lubricantes',color:'#3aa6ff'},
+    {key:'MOTOBATERIAS',label:'Motobater\u00edas',color:'#a78bfa'},
+    {key:'FILTROS',label:'Filtros',color:'#fb923c'},
+    {key:'LLANTAS',label:'Llantas',color:'#3fd18a'},
+    {key:'OTROS',label:'Otros',color:'#94a3b8'}
+  ];
+  // Agrupar por (año, mes, cat)
+  const grid={}; // grid[year][cat][m] = cantidad
+  const yearSet=new Set();
+  DETA_DB.rows.forEach(r=>{
+    const ccRaw=String(getCell(r,'CODIGOCLIENTE',H)||getCell(r,'Cod de cliente',H)||'').trim();
+    if(norm(ccRaw)!==target)return;
+    const fec=detaParseFecha(getCell(r,'Fecha',H));if(!fec)return;
+    const y=fec.getFullYear(),m=fec.getMonth();
+    const codP=String(getCell(r,'Codigo',H)||'').trim();
+    const clas=String(getCell(r,'Clasificacion',H)||'').trim();
+    const cat=vpmkClassify(clas,codP);
+    const cant=detaNum(getCell(r,'Cantidad',H));
+    yearSet.add(y);
+    if(!grid[y])grid[y]={};
+    if(!grid[y][cat])grid[y][cat]=new Array(12).fill(0);
+    grid[y][cat][m]+=cant;
+  });
+  const years=[...yearSet].sort((a,b)=>b-a);
+  if(!years.length){
+    return '<div style="padding:40px;text-align:center;color:var(--muted)"><div style="font-size:14px;font-weight:700;margin-bottom:6px">Sin movimiento en detallepz</div><div style="font-size:12px">Este cliente no tiene facturas registradas con este c\u00f3digo.</div></div>';
+  }
+  const MESES_C=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  let html='';
+  years.forEach(y=>{
+    html+='<div style="margin-bottom:22px"><div style="font-family:Archivo;font-weight:900;font-size:18px;color:var(--navy);margin-bottom:8px">A\u00f1o '+y+'</div>';
+    html+='<div style="overflow:auto;border:1px solid var(--line);border-radius:10px">';
+    html+='<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="background:var(--navy);color:var(--amber);padding:7px 10px;text-align:left;font-size:11px;letter-spacing:.3px">Clasificaci\u00f3n</th>';
+    MESES_C.forEach(m=>{html+='<th style="background:var(--navy);color:var(--amber);padding:7px 8px;text-align:right;font-size:11px">'+m+'</th>';});
+    html+='<th style="background:#ffd21e;color:var(--navy);padding:7px 8px;text-align:right;font-size:11px">TOTAL</th><th style="background:#06b6d4;color:#fff;padding:7px 8px;text-align:right;font-size:11px">PROM/MES</th></tr></thead><tbody>';
+    // Agregar ACUMULADORES como linea padre (suma de PREM+AGM+EST+VALUE) opcional
+    let totY=new Array(12).fill(0),gTot=0;
+    CATS.forEach(c=>{
+      const arr=(grid[y]&&grid[y][c.key])?grid[y][c.key]:null;
+      if(!arr||arr.every(v=>v===0))return;
+      const sum=arr.reduce((s,v)=>s+v,0);
+      const nM=arr.filter(v=>v>0).length;
+      const prom=nM>0?Math.round(sum/nM):0;
+      arr.forEach((v,i)=>totY[i]+=v);
+      gTot+=sum;
+      html+='<tr style="border-bottom:1px solid var(--line)"><td style="padding:7px 10px;font-weight:700"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c.color+';margin-right:7px"></span>'+c.label+'</td>';
+      arr.forEach(v=>{html+='<td style="padding:7px 8px;text-align:right;font-family:IBM Plex Mono">'+(v||0)+'</td>';});
+      html+='<td style="padding:7px 8px;text-align:right;font-family:IBM Plex Mono;font-weight:900;background:rgba(255,210,30,.2);color:var(--navy)">'+sum+'</td>';
+      html+='<td style="padding:7px 8px;text-align:right;font-family:IBM Plex Mono;font-weight:800;background:rgba(6,182,212,.12);color:#0e7490">'+prom+'</td></tr>';
+    });
+    // Total general
+    html+='<tr style="background:var(--navy);color:var(--amber)"><td style="padding:8px 10px;font-weight:900;text-transform:uppercase;font-size:11.5px">TOTAL</td>';
+    totY.forEach(v=>{html+='<td style="padding:8px;text-align:right;font-family:IBM Plex Mono;font-weight:800">'+(v||0)+'</td>';});
+    html+='<td style="padding:8px;text-align:right;font-family:IBM Plex Mono;font-weight:900;background:var(--amber);color:var(--navy)">'+gTot+'</td>';
+    const gProm=totY.filter(v=>v>0).length;
+    html+='<td style="padding:8px;text-align:right;font-family:IBM Plex Mono;font-weight:900;background:#06b6d4;color:#fff">'+(gProm>0?Math.round(gTot/gProm):0)+'</td>';
+    html+='</tr></tbody></table></div></div>';
+  });
+  return html;
+}
+
 function allcliOpenHistorial(c){
   const bd=document.getElementById('vendModalBd'); if(!bd)return;
   const code=String(c.code||'').trim();
@@ -8023,9 +8095,16 @@ function allcliOpenHistorial(c){
   const neg=c.negocio&&c.negocio!==cli?c.negocio:'';
   const zona=c.zona||'';
   const vend=(c.rec&&c.rec.vendor)||'';
+  // Construir historial DESDE detallepz usando el codigo del producto + CLASIFICACION
   let body='';
-  try{ body=(typeof historyTable==='function'&&c.rec)?historyTable(c.rec,true):'<div style="padding:30px;text-align:center;color:var(--muted)">No se pudo renderizar el historial.</div>'; }
-  catch(_){ body='<div style="padding:30px;text-align:center;color:var(--muted)">Error al renderizar el historial.</div>'; }
+  if(!DETA_DB||!DETA_DB.rows||!DETA_DB.rows.length){
+    // Fallback: usar historyTable (lee RDV) si detallepz aun no esta cargado
+    try{ body=(typeof historyTable==='function'&&c.rec)?historyTable(c.rec,true):'<div style="padding:30px;text-align:center;color:var(--muted)">No hay datos.</div>'; }
+    catch(_){ body='<div style="padding:30px;text-align:center;color:var(--muted)">Error.</div>'; }
+    body='<div style="background:rgba(56,189,248,.08);border-left:4px solid var(--cyan);padding:10px 14px;margin-bottom:12px;border-radius:8px;font-size:12px;color:var(--navy)">ℹ Mostrando datos de RDV (hoja principal). Carga detallepz para ver el historial detallado por clasificación de producto.</div>'+body;
+  } else {
+    body=_allcliBuildHistorialDesdeDetalle(code);
+  }
   // Guardar refs globales para la función de copiar
   window._ALLCLI_LAST={cli:cli,code:code,vend:vend,neg:neg,zona:zona};
   bd.innerHTML='<div class="vend-modal" onclick="event.stopPropagation()" style="max-width:97vw;width:97vw;max-height:95vh">'+
