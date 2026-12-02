@@ -8097,13 +8097,36 @@ function allcliOpenHistorial(c){
   const vend=(c.rec&&c.rec.vendor)||'';
   // Construir historial DESDE detallepz usando el codigo del producto + CLASIFICACION
   let body='';
-  if(!DETA_DB||!DETA_DB.rows||!DETA_DB.rows.length){
-    // Fallback: usar historyTable (lee RDV) si detallepz aun no esta cargado
-    try{ body=(typeof historyTable==='function'&&c.rec)?historyTable(c.rec,true):'<div style="padding:30px;text-align:center;color:var(--muted)">No hay datos.</div>'; }
-    catch(_){ body='<div style="padding:30px;text-align:center;color:var(--muted)">Error.</div>'; }
-    body='<div style="background:rgba(56,189,248,.08);border-left:4px solid var(--cyan);padding:10px 14px;margin-bottom:12px;border-radius:8px;font-size:12px;color:var(--navy)">ℹ Mostrando datos de RDV (hoja principal). Carga detallepz para ver el historial detallado por clasificación de producto.</div>'+body;
+  const detaReady=!!(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length);
+  if(!detaReady){
+    // Auto-triggerear carga + mostrar estado de descarga + polling para re-renderizar
+    try{if(typeof loadDetalle==='function')loadDetalle();}catch(_){}
+    const prog=(window.DETA_PROG&&DETA_PROG.ll)?DETA_PROG.ll:{loaded:0,total:0};
+    const pct=prog.total>0?Math.round(prog.loaded/prog.total*100):0;
+    const statusLine=prog.total>0?('Descargando: '+(prog.loaded||0).toLocaleString('es-MX')+' / '+(prog.total||0).toLocaleString('es-MX')+' ('+pct+'%)'):'Iniciando descarga…';
+    body='<div style="background:#fef3c7;border-left:4px solid #f59e0b;padding:14px 18px;margin-bottom:14px;border-radius:8px"><div style="font-weight:800;color:var(--navy);font-size:13px;margin-bottom:4px">⏳ Descargando detallepz…</div><div style="font-size:12px;color:var(--navy);margin-bottom:4px">'+statusLine+'</div><div style="font-size:11px;color:var(--muted);margin-top:6px">Este historial se auto-actualiza cuando termine. Puedes cerrar y volver a abrir el modal si tarda.</div></div>';
+    // Si hay fallback de RDV, mostrarlo mientras tanto
+    try{ body+=(typeof historyTable==='function'&&c.rec)?('<div style="font-size:11px;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px;font-weight:800">Mientras tanto - datos de RDV principal:</div>'+historyTable(c.rec,true)):''; }catch(_){ }
+    // Polling: cuando DETA_DB este listo, re-abrir el modal con la data real
+    if(!window._ALLCLI_HIST_WAIT){
+      window._ALLCLI_HIST_WAIT=true;
+      const started=Date.now();
+      const poll=()=>{
+        if(DETA_DB&&DETA_DB.rows&&DETA_DB.rows.length){window._ALLCLI_HIST_WAIT=false;allcliOpenHistorial(c);return;}
+        if(Date.now()-started>300000){window._ALLCLI_HIST_WAIT=false;return;}
+        // Actualiza el progreso visible si el modal sigue abierto
+        const bd=document.getElementById('vendModalBd');
+        if(bd&&bd.classList.contains('open')){allcliOpenHistorial(c);return;}
+        setTimeout(poll,2500);
+      };
+      setTimeout(poll,2500);
+    }
   } else {
     body=_allcliBuildHistorialDesdeDetalle(code);
+    // Si el historial retornó "sin movimiento", agregar diagnostico
+    if(body.indexOf('Sin movimiento')>=0){
+      body+='<div style="margin-top:14px;padding:12px 16px;background:rgba(255,210,30,.1);border-left:4px solid var(--amber);border-radius:8px;font-size:11.5px;color:var(--muted)"><b>🔍 Diagnóstico:</b> Tu código de cliente es <b style="font-family:IBM Plex Mono">'+esc(code)+'</b>. Después de normalizar quito "P" inicial y ceros queda <b style="font-family:IBM Plex Mono">'+esc(String(code||'').toUpperCase().replace(/^P/,'').replace(/^0+/,''))+'</b>. Si sabes que SI hay facturas en detallepz, dime cómo luce el código en la columna CODIGOCLIENTE de la hoja.</div>';
+    }
   }
   // Guardar refs globales para la función de copiar
   window._ALLCLI_LAST={cli:cli,code:code,vend:vend,neg:neg,zona:zona};
